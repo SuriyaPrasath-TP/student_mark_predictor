@@ -1,0 +1,3103 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Marks Predictor — PS22 | GenAI Hackers (PIXELHACK 2026)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          keyframes: {
+            floatSlow: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            },
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 0 0 rgba(99, 102, 241, 0.35)' },
+              '50%': { boxShadow: '0 0 28px 6px rgba(99, 102, 241, 0.55)' },
+            },
+            tierPop: {
+              '0%': { transform: 'scale(0.88)', opacity: '0' },
+              '65%': { transform: 'scale(1.03)', opacity: '1' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+            congratsBounce: {
+              '0%': { transform: 'translateY(-10px) scale(0.92)', opacity: '0' },
+              '60%': { transform: 'translateY(2px) scale(1.02)', opacity: '1' },
+              '100%': { transform: 'translateY(0) scale(1)', opacity: '1' },
+            }
+          },
+          animation: {
+            'float-slow': 'floatSlow 3s ease-in-out infinite',
+            'pulse-glow': 'pulseGlow 2.4s ease-in-out infinite',
+            'tier-pop': 'tierPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            'congrats-bounce': 'congratsBounce 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --accent-1: #4f46e5;
+      --accent-2: #14b8a6;
+      --accent-3: #7c3aed;
+      --accent-light: #818cf8;
+      --accent-rgb: 79, 70, 229;
+      --accent2-rgb: 20, 184, 166;
+    }
+    * { box-sizing: border-box; }
+    .accent-gradient-bg {
+      background-image: linear-gradient(135deg, var(--accent-1), var(--accent-3), var(--accent-2)) !important;
+    }
+    .accent-btn-bg {
+      background-image: linear-gradient(to right, var(--accent-1), var(--accent-2)) !important;
+    }
+    .accent-text {
+      color: var(--accent-1) !important;
+    }
+    .dark .accent-text {
+      color: var(--accent-light) !important;
+    }
+    .accent-badge-bg {
+      background-color: var(--accent-1) !important;
+    }
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-1);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.45);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .dark input[type="range"]::-webkit-slider-thumb {
+      background: var(--accent-light);
+      border-color: #0f172a;
+      box-shadow: 0 2px 10px rgba(var(--accent-rgb), 0.55);
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-1);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.45);
+    }
+    .glass-card {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .gauge-ring {
+      transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+    }
+    .hero-mesh {
+      background-image:
+        radial-gradient(at 10% 20%, rgba(var(--accent-rgb), 0.2) 0px, transparent 55%),
+        radial-gradient(at 88% 15%, rgba(var(--accent2-rgb), 0.18) 0px, transparent 50%),
+        radial-gradient(at 55% 95%, rgba(245, 158, 11, 0.12) 0px, transparent 55%);
+    }
+    .dark .hero-mesh {
+      background-image:
+        radial-gradient(at 10% 20%, rgba(var(--accent-rgb), 0.32) 0px, transparent 55%),
+        radial-gradient(at 88% 15%, rgba(var(--accent2-rgb), 0.24) 0px, transparent 50%),
+        radial-gradient(at 55% 95%, rgba(236, 72, 153, 0.16) 0px, transparent 55%);
+    }
+    .flow-connector-v {
+      width: 2.5px;
+      height: 28px;
+      margin: 0 auto;
+      background: linear-gradient(to bottom, var(--accent-1), var(--accent-2));
+      position: relative;
+    }
+    .flow-connector-v::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 7px solid var(--accent-2);
+    }
+    @keyframes splashWordIn {
+      0% { opacity: 0; transform: translateY(20px) scale(0.94); filter: blur(6px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    @keyframes splashBarFill {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    @keyframes splashRingPulse {
+      0%, 100% { transform: scale(1); opacity: 0.6; }
+      50% { transform: scale(1.22); opacity: 0.22; }
+    }
+    @keyframes ambientDrift {
+      0%, 100% { transform: translate(0px, 0px) scale(1); }
+      50% { transform: translate(18px, -16px) scale(1.08); }
+    }
+    .splash-word {
+      display: inline-block;
+      opacity: 0;
+      animation: splashWordIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .splash-progress-fill {
+      animation: splashBarFill 2.2s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+    }
+    .splash-ring {
+      animation: splashRingPulse 2s ease-in-out infinite;
+    }
+    .ambient-orb {
+      animation: ambientDrift 6s ease-in-out infinite;
+    }
+    .slider-tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%) translateY(4px) scale(0.92);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 20;
+    }
+    .slider-tooltip.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0px) scale(1);
+    }
+    .slider-tooltip::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 5px solid var(--accent-1);
+    }
+    @keyframes skeletonShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .shimmer-box {
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.14) 25%, rgba(var(--accent-rgb), 0.22) 50%, rgba(148, 163, 184, 0.14) 75%);
+      background-size: 200% 100%;
+      animation: skeletonShimmer 1.1s infinite linear;
+    }
+    .page-aurora {
+      background-color: #f4f7fb;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(var(--accent-rgb), 0.11) 0px, transparent 42%),
+        radial-gradient(at 100% 8%, rgba(var(--accent2-rgb), 0.10) 0px, transparent 40%),
+        radial-gradient(at 50% 100%, rgba(var(--accent-rgb), 0.06) 0px, transparent 50%);
+      background-attachment: fixed;
+    }
+    .dark .page-aurora {
+      background-color: #060a14;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(var(--accent-rgb), 0.22) 0px, transparent 46%),
+        radial-gradient(at 100% 8%, rgba(var(--accent2-rgb), 0.16) 0px, transparent 44%),
+        radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.12) 0px, transparent 50%);
+      background-attachment: fixed;
+    }
+    .pro-card {
+      box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 10px 28px -10px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .dark .pro-card {
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.35),
+        0 14px 34px -12px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .hero-grid {
+      background-size: 28px 28px;
+      background-image:
+        linear-gradient(to right, rgba(var(--accent-rgb), 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(var(--accent-rgb), 0.055) 1px, transparent 1px);
+    }
+    .dark .hero-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    }
+    .btn-shine {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-shine::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.65s ease;
+    }
+    .btn-shine:hover::after {
+      left: 140%;
+    }
+    .gauge-halo {
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.16) 0%, transparent 68%);
+    }
+    .dark .gauge-halo {
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.28) 0%, transparent 68%);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .input-well {
+      background: rgba(248, 250, 252, 0.85);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .input-well:focus-within {
+      border-color: rgba(var(--accent-rgb), 0.45);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.09);
+    }
+    .dark .input-well {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+    }
+    .dark .input-well:focus-within {
+      border-color: rgba(var(--accent-rgb), 0.6);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen page-aurora text-slate-900 dark:text-slate-100 transition-colors duration-300 antialiased">
+
+  <!-- Opening Welcome Animation Overlay -->
+  <div id="welcomeSplash" class="fixed inset-0 z-[60] flex items-center justify-center p-6 overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-teal-950 text-white transition-all duration-700 ease-out">
+    <!-- Ambient Glowing Orbs -->
+    <div class="ambient-orb pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-indigo-500/25 blur-3xl"></div>
+    <div class="ambient-orb pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-teal-400/20 blur-3xl" style="animation-delay: 1.5s;"></div>
+
+    <div class="relative flex flex-col items-center text-center max-w-2xl space-y-6">
+      <div class="relative flex items-center justify-center">
+        <div class="splash-ring absolute w-28 h-28 rounded-3xl bg-gradient-to-br from-indigo-500 via-violet-500 to-teal-400 blur-xl"></div>
+        <div class="relative w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-teal-400 flex items-center justify-center shadow-2xl shadow-indigo-500/40 animate-float-slow">
+          <i data-lucide="graduation-cap" class="w-10 h-10 text-white"></i>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <p class="splash-word text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-teal-300" style="animation-delay: 0.1s;">
+          PIXELHACK 2026 · GenAI Hackers · PS22
+        </p>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+          <span class="splash-word" style="animation-delay: 0.22s;">Welcome</span>
+          <span class="splash-word ml-2" style="animation-delay: 0.34s;">To</span>
+          <span class="splash-word ml-2 bg-gradient-to-r from-indigo-300 via-teal-200 to-amber-200 bg-clip-text text-transparent" style="animation-delay: 0.46s;">Students</span>
+          <span class="splash-word ml-2 bg-gradient-to-r from-teal-200 via-amber-200 to-indigo-300 bg-clip-text text-transparent" style="animation-delay: 0.58s;">Mark</span>
+          <span class="splash-word ml-2 bg-gradient-to-r from-amber-200 via-indigo-300 to-teal-200 bg-clip-text text-transparent" style="animation-delay: 0.70s;">Predictor</span>
+        </h1>
+        <p class="splash-word text-xs sm:text-sm text-slate-300" style="animation-delay: 0.88s;">
+          Preparing your AI academic prediction workspace...
+        </p>
+      </div>
+
+      <div class="w-60 sm:w-72 h-1.5 rounded-full bg-white/15 overflow-hidden">
+        <div class="splash-progress-fill h-full rounded-full bg-gradient-to-r from-indigo-400 via-teal-300 to-amber-300"></div>
+      </div>
+
+      <button type="button" id="skipSplashBtn" class="text-xs font-semibold text-slate-300/80 hover:text-white transition-colors px-3.5 py-1.5 rounded-lg hover:bg-white/10">
+        Skip Intro →
+      </button>
+    </div>
+  </div>
+
+  <!-- Full-Screen Firecracker Celebration Canvas -->
+  <canvas id="firecrackerOverlay" class="pointer-events-none fixed inset-0 w-full h-full z-50"></canvas>
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-900/85 glass-card">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl accent-gradient-bg flex items-center justify-center text-white shadow-md shadow-indigo-500/25 shrink-0">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-base sm:text-lg tracking-tight truncate">Student Marks Predictor</span>
+              <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">PS22</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">GenAI Hackers · PIXELHACK 2026</p>
+          </div>
+        </div>
+
+        <!-- Desktop Tabs -->
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl" aria-label="Main navigation">
+          <button type="button" data-tab="predictor" class="nav-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Predictor</span>
+          </button>
+          <button type="button" data-tab="history" class="nav-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+            <i data-lucide="git-branch" class="w-4 h-4"></i>
+            <span>My History &amp; Flowchart</span>
+            <span id="navHistoryCount" class="px-1.5 py-0.5 text-[11px] rounded-full accent-badge-bg text-white">0</span>
+          </button>
+          <button type="button" data-tab="srs" class="nav-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+            <i data-lucide="cpu" class="w-4 h-4"></i>
+            <span>Model &amp; SRS</span>
+          </button>
+        </nav>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Local Private History</span>
+          </span>
+          <!-- Celebration Sound Toggle -->
+          <button type="button" id="soundToggleBtn" aria-label="Toggle celebration sound effects" title="Toggle celebration sound"
+            class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all shadow-sm">
+            <i data-lucide="volume-2" id="soundIconOn" class="w-4 h-4"></i>
+            <i data-lucide="volume-x" id="soundIconOff" class="w-4 h-4 hidden text-slate-400"></i>
+          </button>
+          <!-- Accent Color Switcher -->
+          <div class="relative" id="accentPickerWrap">
+            <button type="button" id="accentMenuBtn" aria-label="Switch accent color theme" title="Switch accent color"
+              class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all shadow-sm flex items-center gap-1.5">
+              <i data-lucide="palette" class="w-4 h-4 accent-text"></i>
+              <span id="accentActiveDot" class="w-2.5 h-2.5 rounded-full accent-btn-bg"></span>
+            </button>
+            <div id="accentMenuPopover" class="hidden absolute right-0 mt-2 w-52 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-2 z-50 space-y-1">
+              <div class="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Accent Theme</div>
+              <button type="button" data-accent="indigo" class="accent-opt-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded-full bg-gradient-to-br from-indigo-600 to-teal-500 ring-2 ring-indigo-200 dark:ring-indigo-500/40"></span>
+                  <span>Indigo / Teal</span>
+                </span>
+                <i data-lucide="check" class="accent-check w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i>
+              </button>
+              <button type="button" data-accent="emerald" class="accent-opt-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded-full bg-gradient-to-br from-emerald-600 to-teal-400 ring-2 ring-emerald-200 dark:ring-emerald-500/40"></span>
+                  <span>Emerald Green</span>
+                </span>
+                <i data-lucide="check" class="accent-check hidden w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+              </button>
+              <button type="button" data-accent="rose" class="accent-opt-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded-full bg-gradient-to-br from-rose-600 to-purple-600 ring-2 ring-rose-200 dark:ring-rose-500/40"></span>
+                  <span>Royal Rose</span>
+                </span>
+                <i data-lucide="check" class="accent-check hidden w-3.5 h-3.5 text-rose-600 dark:text-rose-400"></i>
+              </button>
+              <button type="button" data-accent="amber" class="accent-opt-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 ring-2 ring-amber-200 dark:ring-amber-500/40"></span>
+                  <span>Amber Gold</span>
+                </span>
+                <i data-lucide="check" class="accent-check hidden w-3.5 h-3.5 text-amber-600 dark:text-amber-400"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Theme Toggle -->
+          <button type="button" id="themeToggleBtn" aria-label="Toggle light and dark mode" title="Switch Light / Dark mode"
+            class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all shadow-sm">
+            <i data-lucide="moon" id="themeIconMoon" class="w-4 h-4 block dark:hidden"></i>
+            <i data-lucide="sun" id="themeIconSun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Tabs -->
+      <div class="flex md:hidden items-center gap-1 pb-2.5 overflow-x-auto">
+        <button type="button" data-tab="predictor" class="nav-tab flex-1 justify-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Predictor</span>
+        </button>
+        <button type="button" data-tab="history" class="nav-tab flex-1 justify-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+          <span>History &amp; Flow</span>
+          <span id="navHistoryCountMobile" class="px-1.5 py-0.5 text-[10px] rounded-full accent-badge-bg text-white">0</span>
+        </button>
+        <button type="button" data-tab="srs" class="nav-tab flex-1 justify-center px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+          <span>Model &amp; SRS</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Editorial Colorful Hero Banner -->
+    <section class="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800/90 bg-white/90 dark:bg-slate-900/90 hero-mesh pro-card p-6 sm:p-8">
+      <div class="hero-grid pointer-events-none absolute inset-0 opacity-75"></div>
+      <div class="pointer-events-none absolute -right-14 -top-14 w-56 h-56 rounded-full accent-gradient-bg opacity-15 dark:opacity-25 blur-3xl"></div>
+      <div class="relative z-10 space-y-2.5 max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold bg-white/80 dark:bg-slate-800/80 accent-text border border-slate-200/80 dark:border-slate-700/80 shadow-sm">
+          <span class="w-2 h-2 rounded-full accent-badge-bg animate-pulse"></span>
+          AI/ML Academic Performance Engine · PIXELHACK 2026
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+          Predict Your Exam Score &amp; <span class="accent-gradient-bg bg-clip-text text-transparent">Celebrate Every Milestone</span>
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+          Enter your daily study hours (up to 12 hrs/day), attendance, and previous exam marks for instant predictions, firecracker celebrations on good marks, encouraging quotes, and a live history analysis flowchart.
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 1: PREDICTOR -->
+    <section id="tab-predictor" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Input & Validation Card (Module 1 & 2) -->
+        <div class="lg:col-span-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/90 bg-white/95 dark:bg-slate-900/95 pro-card p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                <span>Student Academic Inputs</span>
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Module 1 &amp; 2 · Input Collection &amp; Validation</p>
+            </div>
+            <button type="button" id="resetFormBtn" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              Reset
+            </button>
+          </div>
+
+          <!-- Quick Demo Presets -->
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quick Tier Presets (Test Firecrackers &amp; Animations)</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-preset="outstanding" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30 transition-colors">🎆 Outstanding</button>
+              <button type="button" data-preset="excellent" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30 transition-colors">🎇 Excellent</button>
+              <button type="button" data-preset="good" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30 transition-colors">✨ Good</button>
+              <button type="button" data-preset="average" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 dark:bg-orange-500/10 dark:text-orange-300 dark:border-orange-500/30 transition-colors">🌅 Average</button>
+              <button type="button" data-preset="focus" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30 transition-colors">🌱 Needs Focus</button>
+            </div>
+          </div>
+
+          <form id="predictionForm" class="space-y-5" novalidate>
+            <!-- Student ID -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="studentIdInput" class="text-sm font-semibold text-slate-700 dark:text-slate-200">Student ID <span class="text-rose-500">*</span></label>
+                <span class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Auto-saved to your history</span>
+              </div>
+              <div class="relative">
+                <i data-lucide="id-card" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="studentIdInput" type="text" placeholder="Enter your Student ID (e.g., STU-2026-001)" value="" maxlength="24" required
+                  class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all" />
+              </div>
+              <p id="studentIdError" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></p>
+            </div>
+
+            <!-- Study Hours (Default 0, Max 12 hrs/day) -->
+            <div class="input-well rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="studyHoursInput" class="text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="clock" class="w-3.5 h-3.5"></i></span>
+                  <span>Daily Study Hours</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Max 12h</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input id="studyHoursInput" type="number" min="0" max="12" step="0.5" value="0"
+                    class="w-20 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right text-sm font-bold text-indigo-600 dark:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">hrs/day</span>
+                </div>
+              </div>
+              <div class="relative pt-1">
+                <div id="studyHoursTooltip" class="slider-tooltip px-2.5 py-1 rounded-full text-[11px] font-bold text-white accent-badge-bg shadow-md">0 hrs · Set</div>
+                <input id="studyHoursSlider" type="range" min="0" max="12" step="0.5" value="0"
+                  class="w-full bg-slate-200 dark:bg-slate-700" aria-label="Daily study hours slider" />
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>0 hrs</span>
+                <span id="studyPaceBadge" class="font-semibold text-slate-500 dark:text-slate-400">Set your study hours</span>
+                <span>12 hrs (Cap)</span>
+              </div>
+              <p id="studyHoursError" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></p>
+            </div>
+
+            <!-- Attendance Percentage (Default 0) -->
+            <div class="input-well rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="attendanceInput" class="text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-300 flex items-center justify-center shrink-0"><i data-lucide="calendar-check" class="w-3.5 h-3.5"></i></span>
+                  <span>Attendance Percentage</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input id="attendanceInput" type="number" min="0" max="100" step="1" value="0"
+                    class="w-20 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right text-sm font-bold text-teal-600 dark:text-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">%</span>
+                </div>
+              </div>
+              <div class="relative pt-1">
+                <div id="attendanceTooltip" class="slider-tooltip px-2.5 py-1 rounded-full text-[11px] font-bold text-white accent-badge-bg shadow-md">0% · Set</div>
+                <input id="attendanceSlider" type="range" min="0" max="100" step="1" value="0"
+                  class="w-full bg-slate-200 dark:bg-slate-700" aria-label="Attendance percentage slider" />
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>0%</span>
+                <span>75% Recommended</span>
+                <span>100%</span>
+              </div>
+              <p id="attendanceError" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></p>
+            </div>
+
+            <!-- Previous Examination Marks (Default 0) -->
+            <div class="input-well rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="prevMarksInput" class="text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-violet-100 dark:bg-violet-500/20 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0"><i data-lucide="book-open" class="w-3.5 h-3.5"></i></span>
+                  <span>Previous Exam Marks</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input id="prevMarksInput" type="number" min="0" max="100" step="1" value="0"
+                    class="w-20 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right text-sm font-bold text-violet-600 dark:text-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">/ 100</span>
+                </div>
+              </div>
+              <div class="relative pt-1">
+                <div id="prevMarksTooltip" class="slider-tooltip px-2.5 py-1 rounded-full text-[11px] font-bold text-white accent-badge-bg shadow-md">0/100 · Set</div>
+                <input id="prevMarksSlider" type="range" min="0" max="100" step="1" value="0"
+                  class="w-full bg-slate-200 dark:bg-slate-700" aria-label="Previous exam marks slider" />
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>0</span>
+                <span>50</span>
+                <span>100</span>
+              </div>
+              <p id="prevMarksError" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></p>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="predictSubmitBtn"
+              class="btn-shine w-full py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base text-white accent-gradient-bg hover:opacity-95 shadow-lg shadow-indigo-500/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+              <i data-lucide="wand-sparkles" class="w-5 h-5"></i>
+              <span>Predict Examination Marks</span>
+            </button>
+          </form>
+
+          <!-- Target Marks Goal Planner ("What Do I Need?") -->
+          <div class="pt-4 border-t border-slate-200/80 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="goalTargetSlider" class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                <i data-lucide="target" class="w-3.5 h-3.5"></i>
+                <span>Target Goal Planner</span>
+              </label>
+              <span id="goalTargetLabel" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Goal: 85%</span>
+            </div>
+            <div class="relative pt-1">
+              <div id="goalTargetTooltip" class="slider-tooltip px-2.5 py-1 rounded-full text-[11px] font-bold text-white accent-badge-bg shadow-md">Goal: 85%</div>
+              <input id="goalTargetSlider" type="range" min="50" max="98" step="1" value="85"
+                class="w-full bg-slate-200 dark:bg-slate-700" aria-label="Target marks goal slider" />
+            </div>
+            <p id="goalPlanText" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3 border border-slate-200/70 dark:border-slate-700/70">
+              Set your attendance and previous marks above to see the exact daily study hours needed to reach 85%.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Prediction Result, Congratulations Banner, Animation Stage & Encouraging Quote -->
+        <div class="lg:col-span-7 space-y-6">
+          <div id="resultCard" class="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800/90 bg-white/95 dark:bg-slate-900/95 pro-card p-5 sm:p-6 transition-all">
+            <!-- Dedicated Per-Tier Animation Canvas -->
+            <canvas id="tierAnimationCanvas" class="pointer-events-none absolute inset-0 w-full h-full z-0 opacity-90"></canvas>
+
+            <!-- 350ms Computing ML Shimmer Overlay -->
+            <div id="computingOverlay" class="hidden absolute inset-0 z-30 bg-white/92 dark:bg-slate-900/92 backdrop-blur-sm p-5 sm:p-6 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold text-white accent-btn-bg shadow-sm">
+                  <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                  <span>Computing ML Prediction...</span>
+                </div>
+                <div class="h-7 w-28 rounded-lg shimmer-box"></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center my-4">
+                <div class="sm:col-span-5 flex justify-center">
+                  <div class="w-40 h-40 rounded-full shimmer-box"></div>
+                </div>
+                <div class="sm:col-span-7 space-y-3">
+                  <div class="h-16 rounded-xl shimmer-box"></div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <div class="h-14 rounded-xl shimmer-box"></div>
+                    <div class="h-14 rounded-xl shimmer-box"></div>
+                    <div class="h-14 rounded-xl shimmer-box"></div>
+                  </div>
+                  <div class="h-12 rounded-xl shimmer-box"></div>
+                </div>
+              </div>
+              <div class="h-20 rounded-2xl shimmer-box"></div>
+            </div>
+
+            <div class="relative z-10 space-y-5">
+              <!-- Card Header -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-lg font-bold flex items-center gap-2">
+                    <i data-lucide="award" class="w-5 h-5 text-teal-600 dark:text-teal-400"></i>
+                    <span>Predicted Result &amp; Analysis</span>
+                  </h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Module 3, 4 &amp; 5 · Processing, ML Prediction &amp; Celebration</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="downloadPdfBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white accent-btn-bg hover:opacity-95 shadow-sm transition-all" title="Download PDF Report Card">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                    <span>Download Report</span>
+                  </button>
+                  <button type="button" id="copySummaryBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors" title="Copy prediction summary">
+                    <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-300"></i>
+                    <span>Copy</span>
+                  </button>
+                  <button type="button" id="openFlowchartBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-teal-200 dark:border-teal-700/60 bg-teal-50/90 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors">
+                    <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                    <span>Flowchart</span>
+                  </button>
+                  <button type="button" id="replayAnimBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="play" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i>
+                    <span>Replay</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Congratulations Banner (Shown on Good, Excellent, and Outstanding Marks >= 60%) -->
+              <div id="congratsBanner" class="hidden rounded-2xl p-4 border-2 border-amber-300/90 dark:border-amber-500/50 bg-gradient-to-r from-amber-100/90 via-yellow-50/90 to-emerald-100/90 dark:from-amber-900/40 dark:via-indigo-900/40 dark:to-emerald-900/40 shadow-sm animate-congrats-bounce">
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                  <div class="flex items-center gap-3">
+                    <div class="text-2xl sm:text-3xl animate-float-slow" id="congratsIcon">🎆</div>
+                    <div>
+                      <div id="congratsHeadline" class="text-base sm:text-lg font-extrabold text-amber-900 dark:text-amber-200">
+                        Congratulations! Excellent Marks!
+                      </div>
+                      <p id="congratsSubtext" class="text-xs font-medium text-slate-700 dark:text-slate-200">
+                        Firecrackers are bursting for your strong academic achievement—keep soaring!
+                      </p>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-500 text-white shadow-sm">🎉 Well Done!</span>
+                </div>
+              </div>
+
+              <!-- Score Gauge + Tier Summary -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+                <!-- SVG Precision Radial Gauge -->
+                <div class="sm:col-span-5 flex flex-col items-center justify-center">
+                  <div class="relative w-48 h-48 flex items-center justify-center">
+                    <div class="gauge-halo pointer-events-none absolute inset-1 rounded-full"></div>
+                    <svg class="relative w-48 h-48 -rotate-90" viewBox="0 0 176 176" aria-hidden="true">
+                      <circle cx="88" cy="88" r="81" fill="none" stroke-width="1.5" stroke-dasharray="3 6" class="stroke-slate-300/80 dark:stroke-slate-700/80"></circle>
+                      <circle cx="88" cy="88" r="66" fill="none" stroke-width="13" class="stroke-slate-200/90 dark:stroke-slate-800"></circle>
+                      <circle id="scoreGaugeRing" cx="88" cy="88" r="66" fill="none" stroke-width="13" stroke-linecap="round"
+                        stroke="#6366f1" stroke-dasharray="414.69" stroke-dashoffset="414.69" class="gauge-ring"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                      <span id="tierEmoji" class="text-2xl mb-0.5 animate-float-slow">✨</span>
+                      <div class="flex items-baseline tabular-nums">
+                        <span id="predictedScoreDisplay" class="text-4xl font-extrabold tracking-tight">0.0</span>
+                        <span class="text-sm font-bold text-slate-400 ml-0.5">%</span>
+                      </div>
+                      <span id="predictedGradeBadge" class="mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 shadow-sm">Ready</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tier Details & Metrics -->
+                <div class="sm:col-span-7 space-y-3.5">
+                  <div id="tierBanner" class="rounded-xl p-3.5 border transition-all animate-tier-pop bg-indigo-50/80 border-indigo-200 dark:bg-indigo-950/35 dark:border-indigo-500/35">
+                    <div class="flex items-center justify-between gap-2">
+                      <span id="tierCategoryTitle" class="text-base font-extrabold text-indigo-800 dark:text-indigo-300">Ready to Predict</span>
+                      <span id="tierAnimTag" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70 text-indigo-700 dark:text-indigo-300">Awaiting Input</span>
+                    </div>
+                    <p id="tierSummaryText" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1">
+                      Adjust your daily study hours, attendance, and previous marks on the left, then click Predict Examination Marks.
+                    </p>
+                  </div>
+
+                  <!-- Processed Feature Pills -->
+                  <div class="grid grid-cols-3 gap-2">
+                    <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 p-2.5 text-center">
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400">Study Effort</div>
+                      <div id="metricStudyPct" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">0%</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 p-2.5 text-center">
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400">Attendance</div>
+                      <div id="metricAttendPct" class="text-sm font-bold text-teal-600 dark:text-teal-400 mt-0.5">0%</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 p-2.5 text-center">
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400">Delta vs Prev</div>
+                      <div id="metricDelta" class="text-sm font-bold text-violet-600 dark:text-violet-400 mt-0.5">+0.0</div>
+                    </div>
+                  </div>
+
+                  <!-- Personalized Study Recommendation -->
+                  <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 p-3 flex items-start gap-2.5">
+                    <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+                    <p id="studyAdviceText" class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                      Enter your study hours (0–12 hrs/day), attendance %, and previous marks to receive personalized academic tips.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Editorial Encouraging Quote Card -->
+              <div id="quoteBox" class="relative overflow-hidden rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 dark:from-slate-800/80 dark:via-slate-900 dark:to-indigo-950/40 border border-slate-200/90 dark:border-slate-700/80 shadow-sm">
+                <div class="pointer-events-none absolute left-0 top-0 bottom-0 w-1.5 accent-gradient-bg"></div>
+                <div class="pointer-events-none absolute -right-2 -bottom-6 text-8xl font-serif font-black text-indigo-500/10 dark:text-indigo-400/10 select-none">“</div>
+                <div class="relative z-10 flex items-start justify-between gap-3 pl-2">
+                  <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-xl accent-gradient-bg text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <i data-lucide="quote" class="w-4 h-4"></i>
+                    </div>
+                    <div class="space-y-1">
+                      <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Encouragement for Your Score</div>
+                      <blockquote id="quoteText" class="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+                        "Every great achievement begins with the decision to try. Set your numbers and see your potential!"
+                      </blockquote>
+                      <div id="quoteAuthor" class="text-xs font-medium text-slate-500 dark:text-slate-400">— GenAI Hackers Encouragement</div>
+                    </div>
+                  </div>
+                  <button type="button" id="nextQuoteBtn" title="Show another encouraging quote"
+                    class="shrink-0 p-2 rounded-lg border border-indigo-200/80 dark:border-indigo-500/30 bg-white/80 dark:bg-slate-800/80 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full-Width Study Hours Impact Chart -->
+          <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Study Hours Impact (0–12 hrs)</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Projected score curve at your current attendance &amp; previous marks</p>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">Live Simulation</span>
+            </div>
+            <div class="relative h-60">
+              <canvas id="impactCurveChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MY HISTORY & PREVIOUS HISTORY ANALYSIS FLOWCHART -->
+    <section id="tab-history" class="tab-panel hidden space-y-6">
+      <!-- Top Action Bar -->
+      <div class="rounded-2xl border border-indigo-200/80 dark:border-indigo-800/60 bg-gradient-to-r from-indigo-50 via-white to-teal-50 dark:from-indigo-950/50 dark:via-slate-900 dark:to-teal-950/40 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white flex items-center justify-center font-bold shadow-sm shrink-0">
+            <i data-lucide="git-branch" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-base sm:text-lg font-extrabold">Your History &amp; Analysis Flowchart</h2>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Private to This Browser</span>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-400">Automatically analyzes all your previous predictions and maps your growth path</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="exportCsvBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-teal-600 dark:text-teal-400"></i>
+            Export CSV
+          </button>
+          <button type="button" id="clearHistoryBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            Clear History
+          </button>
+        </div>
+      </div>
+
+      <!-- Personal KPI Summary -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Predictions</div>
+          <div id="histStatCount" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Average Predicted</div>
+          <div id="histStatAvg" class="text-2xl font-extrabold text-teal-600 dark:text-teal-400 mt-1">—</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Highest Predicted</div>
+          <div id="histStatBest" class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">—</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Avg Study Hours</div>
+          <div id="histStatHours" class="text-2xl font-extrabold text-violet-600 dark:text-violet-400 mt-1">—</div>
+        </div>
+      </div>
+
+      <!-- DYNAMIC PREVIOUS HISTORY ANALYSIS FLOWCHART -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-7 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+              <i data-lucide="workflow" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+              <span>Previous History Analysis Flowchart</span>
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Step-by-step automated diagnosis of your past predictions, trends, and next academic move</p>
+          </div>
+          <span id="flowchartStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Awaiting Predictions</span>
+        </div>
+
+        <div id="flowchartContainer" class="max-w-4xl mx-auto">
+          <!-- Step 1 -->
+          <div class="rounded-2xl border-2 border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-950/35 p-4 text-center shadow-sm">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white mb-1.5">
+              <i data-lucide="database" class="w-3 h-3"></i>
+              STEP 1 · HISTORY DATA COLLECTED
+            </div>
+            <div id="flowNode1Title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">No saved predictions yet</div>
+            <p id="flowNode1Detail" class="text-xs text-slate-600 dark:text-slate-300 mt-1">Run predictions in the Predictor tab to start building your personal history analysis.</p>
+          </div>
+
+          <div class="flow-connector-v"></div>
+
+          <!-- Step 2: Parallel Branches -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-2xl border-2 border-teal-200 dark:border-teal-500/40 bg-teal-50/70 dark:bg-teal-950/35 p-4 text-center shadow-sm">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-600 text-white mb-1.5">
+                <i data-lucide="trending-up" class="w-3 h-3"></i>
+                STEP 2A · SCORE TREND ANALYSIS
+              </div>
+              <div id="flowNode2ATitle" class="text-sm font-extrabold text-slate-900 dark:text-white">Pending Baseline</div>
+              <p id="flowNode2ADetail" class="text-xs text-slate-600 dark:text-slate-300 mt-1">Compares your earliest and latest predicted marks to measure progress.</p>
+            </div>
+
+            <div class="rounded-2xl border-2 border-violet-200 dark:border-violet-500/40 bg-violet-50/70 dark:bg-violet-950/35 p-4 text-center shadow-sm">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-600 text-white mb-1.5">
+                <i data-lucide="compass" class="w-3 h-3"></i>
+                STEP 2B · HABIT &amp; FACTOR DIAGNOSIS
+              </div>
+              <div id="flowNode2BTitle" class="text-sm font-extrabold text-slate-900 dark:text-white">Awaiting Study &amp; Attendance Data</div>
+              <p id="flowNode2BDetail" class="text-xs text-slate-600 dark:text-slate-300 mt-1">Identifies whether study hours, attendance, or past exam scores have the highest growth potential.</p>
+            </div>
+          </div>
+
+          <div class="flow-connector-v"></div>
+
+          <!-- Step 3: Decision Gate with Highlighted Branch Cards -->
+          <div id="flowNode3Card" class="rounded-2xl border-2 border-amber-300 dark:border-amber-500/45 bg-amber-50/80 dark:bg-amber-950/35 p-4 text-center shadow-sm space-y-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white mb-1.5">
+                <i data-lucide="git-fork" class="w-3 h-3"></i>
+                STEP 3 · PERFORMANCE DECISION GATE
+              </div>
+              <div id="flowNode3Title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Good Marks Rate (≥ 60%): —</div>
+            </div>
+            <div id="flowBranchPills" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl mx-auto">
+              <div id="branchGoodCard" class="rounded-xl p-2.5 border border-emerald-200 dark:border-emerald-700/60 bg-white/70 dark:bg-slate-900/50 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                🎉 Good+ Path (Firecrackers): 0 runs
+              </div>
+              <div id="branchGrowthCard" class="rounded-xl p-2.5 border border-orange-200 dark:border-orange-700/60 bg-white/70 dark:bg-slate-900/50 text-xs font-bold text-orange-700 dark:text-orange-300">
+                🌱 Growth Zone Path: 0 runs
+              </div>
+            </div>
+          </div>
+
+          <div class="flow-connector-v"></div>
+
+          <!-- Step 4: Action Plan -->
+          <div class="rounded-2xl border-2 border-emerald-300 dark:border-emerald-500/45 bg-gradient-to-r from-emerald-50 via-teal-50 to-indigo-50 dark:from-emerald-950/45 dark:via-teal-950/40 dark:to-indigo-950/45 p-4 sm:p-5 text-center shadow-sm">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white mb-1.5">
+              <i data-lucide="rocket" class="w-3 h-3"></i>
+              STEP 4 · RECOMMENDED ACTION PLAN
+            </div>
+            <div id="flowNode4Title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Start Your First Prediction</div>
+            <p id="flowNode4Detail" class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 mt-1 max-w-2xl mx-auto">
+              Once you run 1 or more predictions, this flowchart will give you a tailored step-by-step study recommendation based on your historical pattern.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Personal Trend Chart -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+        <div class="mb-3">
+          <h3 class="text-sm font-bold">Your Personal Marks Trend</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Tracks your predicted examination marks across saved runs</p>
+        </div>
+        <div class="relative h-60">
+          <canvas id="historyTrendChart"></canvas>
+        </div>
+      </div>
+
+      <!-- History Records Table -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold">Saved Prediction Records</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Click the load icon on any row to reload those inputs into the Predictor</p>
+          </div>
+          <span id="historyTableSub" class="text-xs text-slate-500 dark:text-slate-400">0 entries</span>
+        </div>
+        <div id="historyEmptyState" class="p-10 text-center space-y-3">
+          <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
+            <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">No predictions saved yet</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Run a prediction on the Predictor tab to automatically record and analyze it in the flowchart above.</p>
+          <button type="button" id="goToPredictorBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-500 transition-colors">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            Make First Prediction
+          </button>
+        </div>
+        <div id="historyTableWrap" class="hidden overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3 px-4">Date &amp; Time</th>
+                <th class="py-3 px-4">Student ID</th>
+                <th class="py-3 px-4">Study Hrs</th>
+                <th class="py-3 px-4">Attendance</th>
+                <th class="py-3 px-4">Prev Marks</th>
+                <th class="py-3 px-4">Predicted</th>
+                <th class="py-3 px-4">Category</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-slate-200/70 dark:divide-slate-800 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL & SRS OVERVIEW -->
+    <section id="tab-srs" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+            SRS Specification
+          </div>
+          <h2 class="text-xl font-extrabold">Student Marks Predictor</h2>
+          <dl class="space-y-2.5 text-sm">
+            <div class="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+              <dt class="text-slate-500 dark:text-slate-400">Problem ID</dt>
+              <dd class="font-bold">PS22</dd>
+            </div>
+            <div class="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+              <dt class="text-slate-500 dark:text-slate-400">Team Name</dt>
+              <dd class="font-bold">GenAI Hackers</dd>
+            </div>
+            <div class="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+              <dt class="text-slate-500 dark:text-slate-400">Event</dt>
+              <dd class="font-bold">PIXELHACK 2026</dd>
+            </div>
+            <div class="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+              <dt class="text-slate-500 dark:text-slate-400">Daily Study Cap</dt>
+              <dd class="font-bold text-indigo-600 dark:text-indigo-400">0 – 12 Hours/Day</dd>
+            </div>
+            <div class="flex justify-between py-1.5">
+              <dt class="text-slate-500 dark:text-slate-400">History Storage</dt>
+              <dd class="font-bold text-teal-600 dark:text-teal-400">Private Local Browser + Flowchart</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="lg:col-span-2 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
+          <h2 class="text-lg font-extrabold flex items-center gap-2">
+            <i data-lucide="layers" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+            <span>Implemented System Modules (SRS Section 6)</span>
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="rounded-xl p-3.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Module 1 · User Input</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Collects Student ID, Daily Study Hours (max 12), Attendance %, and Previous Exam Marks via synced sliders and numeric fields.</p>
+            </div>
+            <div class="rounded-xl p-3.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-xs font-bold text-teal-600 dark:text-teal-400">Module 2 · Data Validation</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Enforces strict bounds (0–12 hrs/day, 0–100% attendance, 0–100 marks) with instant inline error feedback and zero crashes.</p>
+            </div>
+            <div class="rounded-xl p-3.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-xs font-bold text-violet-600 dark:text-violet-400">Module 3 · Data Processing</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Normalizes raw inputs, applies diminishing-returns scaling on study hours, and computes study-attendance synergy features.</p>
+            </div>
+            <div class="rounded-xl p-3.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-xs font-bold text-amber-600 dark:text-amber-400">Module 4 · ML Prediction</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Calibrated Multiple Linear Regression engine outputs expected exam score (0–100%), study curve simulation, and goal planner.</p>
+            </div>
+            <div class="sm:col-span-2 rounded-xl p-3.5 bg-gradient-to-r from-indigo-50 to-teal-50 dark:from-indigo-950/40 dark:to-teal-950/40 border border-indigo-200/70 dark:border-indigo-800/60">
+              <div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">Module 5 · Result, Firecrackers, Encouragement &amp; History Flowchart</div>
+              <p class="text-xs text-slate-700 dark:text-slate-300 mt-1">Displays animated score gauge, Congratulations banner &amp; exploding firecrackers with optional celebration sound for Good/Excellent/Outstanding marks (≥ 60%), motivating animations &amp; quotes for every score, and an automated History Analysis Flowchart.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Performance Tiers & Animation Legend -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
+        <h3 class="text-base font-extrabold">Performance Categories &amp; Signature Animations</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="rounded-xl p-3.5 border border-amber-200 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-950/30">
+            <div class="text-lg">🏆</div>
+            <div class="text-xs font-extrabold text-amber-800 dark:text-amber-300 mt-1">90 – 100 · Outstanding</div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Grand Firecrackers + Congratulations Banner</p>
+          </div>
+          <div class="rounded-xl p-3.5 border border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-950/30">
+            <div class="text-lg">🌟</div>
+            <div class="text-xs font-extrabold text-emerald-800 dark:text-emerald-300 mt-1">75 – 89 · Excellent</div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Festive Firecrackers + Congratulations Banner</p>
+          </div>
+          <div class="rounded-xl p-3.5 border border-sky-200 bg-sky-50/70 dark:border-sky-500/30 dark:bg-sky-950/30">
+            <div class="text-lg">🚀</div>
+            <div class="text-xs font-extrabold text-sky-800 dark:text-sky-300 mt-1">60 – 74 · Good</div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Celebration Firecrackers + Congratulations Banner</p>
+          </div>
+          <div class="rounded-xl p-3.5 border border-orange-200 bg-orange-50/70 dark:border-orange-500/30 dark:bg-orange-950/30">
+            <div class="text-lg">🌅</div>
+            <div class="text-xs font-extrabold text-orange-800 dark:text-orange-300 mt-1">45 – 59 · Average</div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Warm Sunrise Growth Rays &amp; Upward Pulses</p>
+          </div>
+          <div class="rounded-xl p-3.5 border border-rose-200 bg-rose-50/70 dark:border-rose-500/30 dark:bg-rose-950/30">
+            <div class="text-lg">🌱</div>
+            <div class="text-xs font-extrabold text-rose-800 dark:text-rose-300 mt-1">0 – 44 · Needs Focus</div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Warm Phoenix Lanterns &amp; Encouraging Glow</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- Subtle Branded Footer -->
+    <footer class="pt-2 pb-4 text-center text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-slate-200/70 dark:border-slate-800/70">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full accent-badge-bg"></span>
+        <span class="font-semibold text-slate-700 dark:text-slate-300">Student Marks Predictor</span>
+        <span>· Problem ID PS22</span>
+      </div>
+      <div>Built by <span class="font-semibold text-slate-700 dark:text-slate-300">Team GenAI Hackers</span> · PIXELHACK 2026</div>
+    </footer>
+  </main>
+
+  <!-- Confirm Clear History Modal -->
+  <div id="confirmClearModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold">Clear Your History?</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">This removes all saved predictions and resets the flowchart.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="cancelClearBtn" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+        <button type="button" id="confirmClearBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-500">Yes, Clear History</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- Safe Storage Wrapper ----------
+      const memStore = {};
+      function storageGet(key) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val !== null ? val : (memStore[key] || null);
+        } catch (e) {
+          return memStore[key] || null;
+        }
+      }
+      function storageSet(key, val) {
+        memStore[key] = val;
+        try {
+          window.localStorage.setItem(key, val);
+        } catch (e) {
+          // In-memory fallback
+        }
+      }
+
+      // ---------- Local Private History ----------
+      const HISTORY_STORAGE_KEY = 'smp_user_history_v2';
+      function loadHistory() {
+        try {
+          const raw = storageGet(HISTORY_STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+      function saveHistory(list) {
+        storageSet(HISTORY_STORAGE_KEY, JSON.stringify(list));
+      }
+
+      // ---------- Subtle Web Audio Celebration Chime & Firecracker Pop ----------
+      let audioCtx = null;
+      function playCelebrationAudio(tierKey) {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          const notes = tierKey === 'outstanding'
+            ? [523.25, 659.25, 783.99, 1046.5]
+            : tierKey === 'excellent'
+              ? [440, 554.37, 659.25, 880]
+              : [392, 493.88, 587.33];
+
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.09 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.38);
+          });
+        } catch (e) {
+          // Silently skip if audio blocked
+        }
+      }
+
+      // ---------- Tier Definitions & Curated Encouraging Quotes ----------
+      const TIERS = {
+        outstanding: {
+          key: 'outstanding',
+          min: 90,
+          isGoodMarks: true,
+          label: 'Outstanding · Distinction',
+          grade: 'Grade A+',
+          emoji: '🏆',
+          animName: 'Grand Firecrackers',
+          congratsHeadline: '🎆 Congratulations! Outstanding Distinction!',
+          congratsSubtext: 'Incredible mastery! Grand firecrackers are bursting for your top-tier score!',
+          strokeColor: '#f59e0b',
+          badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+          bannerClass: 'bg-amber-50/90 border-amber-200 dark:bg-amber-950/40 dark:border-amber-500/40',
+          titleClass: 'text-amber-800 dark:text-amber-300',
+          summary: 'Phenomenal academic momentum! Your dedication, consistency, and attendance put you at the very top.',
+          quotes: [
+            { text: 'Excellence is not an act, but a habit. Keep shining and inspiring others!', author: 'Aristotle' },
+            { text: 'You are proving that consistent focus turns ambitious goals into reality.', author: 'GenAI Hackers Encouragement' },
+            { text: 'Success belongs to those who believe in the beauty of their preparation.', author: 'Eleanor Roosevelt (Inspired)' },
+            { text: 'Stay curious, stay humble, and keep raising the bar—you have built unstoppable momentum!', author: 'Academic Mentor Note' }
+          ]
+        },
+        excellent: {
+          key: 'excellent',
+          min: 75,
+          isGoodMarks: true,
+          label: 'Excellent · First Class',
+          grade: 'Grade A',
+          emoji: '🌟',
+          animName: 'Festive Firecrackers',
+          congratsHeadline: '🎇 Congratulations! Excellent Marks!',
+          congratsSubtext: 'Awesome effort! Firecrackers are lighting up for your strong First Class score!',
+          strokeColor: '#10b981',
+          badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
+          bannerClass: 'bg-emerald-50/90 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-500/40',
+          titleClass: 'text-emerald-800 dark:text-emerald-300',
+          summary: 'Strong study routine and solid attendance are lifting your expected score into the top bracket.',
+          quotes: [
+            { text: 'Success is the sum of small efforts, repeated day in and day out.', author: 'Robert Collier' },
+            { text: 'You are right on the doorstep of distinction—one steady push will take you even higher!', author: 'GenAI Hackers Encouragement' },
+            { text: 'Quality is never an accident; it is always the result of intelligent effort.', author: 'John Ruskin' },
+            { text: 'Your discipline is paying off brilliantly. Keep trusting your process!', author: 'Academic Mentor Note' }
+          ]
+        },
+        good: {
+          key: 'good',
+          min: 60,
+          isGoodMarks: true,
+          label: 'Good · Above Average',
+          grade: 'Grade B',
+          emoji: '🚀',
+          animName: 'Celebration Firecrackers',
+          congratsHeadline: '🎉 Congratulations! Good Marks!',
+          congratsSubtext: 'Great job! Celebrating your solid score with firecrackers—keep climbing higher!',
+          strokeColor: '#0ea5e9',
+          badgeClass: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300',
+          bannerClass: 'bg-sky-50/90 border-sky-200 dark:bg-sky-950/40 dark:border-sky-500/40',
+          titleClass: 'text-sky-800 dark:text-sky-300',
+          summary: 'You have a dependable foundation! Fine-tuning your daily study plan can easily unlock an A grade.',
+          quotes: [
+            { text: 'Progress, not perfection, is what turns good students into great achievers.', author: 'GenAI Hackers Encouragement' },
+            { text: 'Small daily improvements over time lead to stunning results.', author: 'Robin Sharma' },
+            { text: 'You are closer to greatness than you think—keep building on this strong foundation!', author: 'Academic Mentor Note' },
+            { text: 'The secret of getting ahead is simply keeping your momentum alive every day.', author: 'Mark Twain (Inspired)' }
+          ]
+        },
+        average: {
+          key: 'average',
+          min: 45,
+          isGoodMarks: false,
+          label: 'Average · Steady Growth',
+          grade: 'Grade C',
+          emoji: '🌅',
+          animName: 'Sunrise Rays',
+          congratsHeadline: '',
+          congratsSubtext: '',
+          strokeColor: '#f97316',
+          badgeClass: 'bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300',
+          bannerClass: 'bg-orange-50/90 border-orange-200 dark:bg-orange-950/40 dark:border-orange-500/40',
+          titleClass: 'text-orange-800 dark:text-orange-300',
+          summary: 'You are on the board with huge room to climb! Consistent attendance and focused daily study blocks will boost your marks fast.',
+          quotes: [
+            { text: 'Every sunrise is a fresh chance to level up—your best scores are still ahead of you!', author: 'GenAI Hackers Encouragement' },
+            { text: 'It does not matter how slowly you go as long as you do not stop.', author: 'Confucius' },
+            { text: 'Believe you can and you are halfway there. One extra focused hour makes a real difference!', author: 'Theodore Roosevelt' },
+            { text: 'Growth happens one chapter at a time. Stay steady and watch your score rise!', author: 'Academic Mentor Note' }
+          ]
+        },
+        focus: {
+          key: 'focus',
+          min: 0,
+          isGoodMarks: false,
+          label: 'Needs Focus · Comeback Mode',
+          grade: 'Grade D',
+          emoji: '🌱',
+          animName: 'Phoenix Lanterns',
+          congratsHeadline: '',
+          congratsSubtext: '',
+          strokeColor: '#f43f5e',
+          badgeClass: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300',
+          bannerClass: 'bg-rose-50/90 border-rose-200 dark:bg-rose-950/40 dark:border-rose-500/40',
+          titleClass: 'text-rose-800 dark:text-rose-300',
+          summary: 'This is a starting point, not your ceiling! Even small boosts in attendance and daily study hours will transform your next exam.',
+          quotes: [
+            { text: 'Every expert was once a beginner. Today is the perfect day to start your comeback story!', author: 'Helen Hayes' },
+            { text: 'Fall seven times, stand up eight. Your potential is far bigger than any single number.', author: 'Japanese Proverb' },
+            { text: 'A seed grows quietly before it breaks through—keep showing up and you will surprise yourself!', author: 'GenAI Hackers Encouragement' },
+            { text: 'Do not judge your future by today’s starting line. Focus on one small win each day.', author: 'Academic Mentor Note' }
+          ]
+        }
+      };
+
+      const PRESETS = {
+        outstanding: { hours: 10.5, attendance: 96, prevMarks: 93 },
+        excellent: { hours: 8, attendance: 88, prevMarks: 82 },
+        good: { hours: 5.5, attendance: 78, prevMarks: 68 },
+        average: { hours: 3, attendance: 64, prevMarks: 50 },
+        focus: { hours: 1.5, attendance: 42, prevMarks: 32 }
+      };
+
+      // ---------- App State ----------
+      const ACCENT_THEMES = {
+        indigo: {
+          name: 'Indigo / Teal',
+          c1: '#4f46e5', c2: '#14b8a6', c3: '#7c3aed', light: '#818cf8',
+          rgb1: '79, 70, 229', rgb2: '20, 184, 166',
+          pdfRgb1: [79, 70, 229], pdfRgb2: [20, 184, 166]
+        },
+        emerald: {
+          name: 'Emerald Green',
+          c1: '#059669', c2: '#0d9488', c3: '#10b981', light: '#34d399',
+          rgb1: '5, 150, 105', rgb2: '13, 148, 136',
+          pdfRgb1: [5, 150, 105], pdfRgb2: [16, 185, 129]
+        },
+        rose: {
+          name: 'Royal Rose',
+          c1: '#e11d48', c2: '#9333ea', c3: '#db2777', light: '#fb7185',
+          rgb1: '225, 29, 72', rgb2: '147, 51, 234',
+          pdfRgb1: [225, 29, 72], pdfRgb2: [147, 51, 234]
+        },
+        amber: {
+          name: 'Amber Gold',
+          c1: '#d97706', c2: '#ea580c', c3: '#f59e0b', light: '#fbbf24',
+          rgb1: '217, 119, 6', rgb2: '234, 88, 12',
+          pdfRgb1: [217, 119, 6], pdfRgb2: [234, 88, 12]
+        }
+      };
+
+      const state = {
+        activeTab: 'predictor',
+        theme: 'light',
+        accent: 'indigo',
+        soundEnabled: true,
+        hasPredicted: false,
+        lastResult: null,
+        quoteIndexByTier: { outstanding: 0, excellent: 0, good: 0, average: 0, focus: 0 },
+        animFrameId: null,
+        animParticles: [],
+        animStartTime: 0,
+        fwFrameId: null,
+        fwRockets: [],
+        fwSparks: [],
+        fwEndTime: 0,
+        predictTimeoutId: null
+      };
+
+      let impactCurveChart = null;
+      let historyTrendChart = null;
+
+      // ---------- Floating Slider Tooltips ----------
+      const tooltipTimers = {};
+      function getSliderTooltipText(sliderId, val) {
+        const v = parseFloat(val) || 0;
+        if (sliderId === 'studyHoursSlider') {
+          const pace = v === 0 ? 'Set' : v <= 2.5 ? 'Light' : v <= 5.5 ? 'Balanced' : v <= 9 ? 'Strong' : 'Intensive';
+          return `${v} hrs · ${pace}`;
+        }
+        if (sliderId === 'attendanceSlider') {
+          const status = v === 0 ? 'Set' : v < 60 ? 'Low' : v < 75 ? 'Building' : v < 90 ? 'Strong' : 'Excellent';
+          return `${v}% · ${status}`;
+        }
+        if (sliderId === 'prevMarksSlider') {
+          const grade = v === 0 ? 'Set' : v < 45 ? 'Focus' : v < 60 ? 'Average' : v < 75 ? 'Good' : v < 90 ? 'Excellent' : 'Top';
+          return `${v}/100 · ${grade}`;
+        }
+        return `Goal: ${v}%`;
+      }
+
+      function positionSliderTooltip(sliderId, tooltipId) {
+        const slider = document.getElementById(sliderId);
+        const tip = document.getElementById(tooltipId);
+        if (!slider || !tip) return;
+        const min = parseFloat(slider.min) || 0;
+        const max = parseFloat(slider.max) || 100;
+        const val = Math.max(min, Math.min(max, parseFloat(slider.value) || 0));
+        const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+        const offsetPx = 10 - pct * 0.2;
+        tip.style.left = `calc(${pct}% + ${offsetPx}px)`;
+        tip.textContent = getSliderTooltipText(sliderId, val);
+      }
+
+      function showSliderTooltip(sliderId, tooltipId, autoHideMs = 0) {
+        positionSliderTooltip(sliderId, tooltipId);
+        const tip = document.getElementById(tooltipId);
+        if (!tip) return;
+        tip.classList.add('visible');
+        if (tooltipTimers[tooltipId]) {
+          clearTimeout(tooltipTimers[tooltipId]);
+          tooltipTimers[tooltipId] = null;
+        }
+        if (autoHideMs > 0) {
+          tooltipTimers[tooltipId] = setTimeout(() => {
+            tip.classList.remove('visible');
+          }, autoHideMs);
+        }
+      }
+
+      function hideSliderTooltip(tooltipId) {
+        const tip = document.getElementById(tooltipId);
+        if (!tip) return;
+        if (tooltipTimers[tooltipId]) clearTimeout(tooltipTimers[tooltipId]);
+        tooltipTimers[tooltipId] = setTimeout(() => {
+          tip.classList.remove('visible');
+        }, 320);
+      }
+
+      // ---------- Dynamic Range Slider Fill ----------
+      function paintSliderTrack(sliderId, colorHex) {
+        const el = document.getElementById(sliderId);
+        if (!el) return;
+        const min = parseFloat(el.min) || 0;
+        const max = parseFloat(el.max) || 100;
+        const val = Math.max(min, Math.min(max, parseFloat(el.value) || 0));
+        const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+        const trackBg = state.theme === 'dark' ? '#334155' : '#e2e8f0';
+        el.style.background = `linear-gradient(to right, ${colorHex} 0%, ${colorHex} ${pct}%, ${trackBg} ${pct}%, ${trackBg} 100%)`;
+      }
+
+      function paintAllSliders() {
+        const a = ACCENT_THEMES[state.accent] || ACCENT_THEMES.indigo;
+        paintSliderTrack('studyHoursSlider', a.c1);
+        paintSliderTrack('attendanceSlider', a.c2);
+        paintSliderTrack('prevMarksSlider', a.c3);
+        paintSliderTrack('goalTargetSlider', a.c1);
+      }
+
+      function applyAccentTheme(accentKey, announce = false) {
+        const key = ACCENT_THEMES[accentKey] ? accentKey : 'indigo';
+        const a = ACCENT_THEMES[key];
+        state.accent = key;
+        storageSet('smp_accent_v1', key);
+
+        const root = document.documentElement;
+        root.style.setProperty('--accent-1', a.c1);
+        root.style.setProperty('--accent-2', a.c2);
+        root.style.setProperty('--accent-3', a.c3);
+        root.style.setProperty('--accent-light', a.light);
+        root.style.setProperty('--accent-rgb', a.rgb1);
+        root.style.setProperty('--accent2-rgb', a.rgb2);
+
+        document.querySelectorAll('.accent-opt-btn').forEach(btn => {
+          const check = btn.querySelector('.accent-check');
+          const isSelected = btn.dataset.accent === key;
+          if (check) check.classList.toggle('hidden', !isSelected);
+          btn.classList.toggle('bg-slate-100', isSelected && state.theme !== 'dark');
+        });
+
+        paintAllSliders();
+        if (state.lastResult) {
+          renderAnalyticsCharts(state.lastResult);
+        }
+        if (state.activeTab === 'history') {
+          renderHistoryView();
+        }
+        if (announce) {
+          showToast(`Accent theme switched to ${a.name}.`, 'info');
+        }
+      }
+
+      // ---------- ML Prediction Engine ----------
+      function predictMarks(hours, attendance, prevMarks) {
+        const h = Math.max(0, Math.min(12, Number(hours)));
+        const a = Math.max(0, Math.min(100, Number(attendance)));
+        const p = Math.max(0, Math.min(100, Number(prevMarks)));
+
+        if (h === 0 && a === 0 && p === 0) {
+          return {
+            predicted: 0,
+            tier: TIERS.focus,
+            studyRatioPct: 0,
+            delta: 0
+          };
+        }
+
+        const hNorm = h / 12;
+        const aNorm = a / 100;
+        const pNorm = p / 100;
+        const hEff = Math.pow(hNorm, 0.85);
+
+        const raw = 4.0 + 42.0 * pNorm + 30.0 * hEff + 20.0 * aNorm + 6.0 * (hNorm * aNorm);
+        const predicted = Math.round(Math.max(0, Math.min(100, raw)) * 10) / 10;
+
+        let tier = TIERS.focus;
+        if (predicted >= 90) tier = TIERS.outstanding;
+        else if (predicted >= 75) tier = TIERS.excellent;
+        else if (predicted >= 60) tier = TIERS.good;
+        else if (predicted >= 45) tier = TIERS.average;
+
+        return {
+          predicted,
+          tier,
+          studyRatioPct: Math.round(hNorm * 100),
+          delta: Math.round((predicted - p) * 10) / 10
+        };
+      }
+
+      function buildStudyAdvice(hours, attendance, prevMarks, predicted) {
+        if (predicted >= 90) {
+          return 'You are performing at distinction level! Keep balancing active revision with proper rest (never exceeding 12 hrs/day).';
+        }
+        if (attendance < 75) {
+          const boosted = predictMarks(hours, Math.min(100, attendance + 15), prevMarks).predicted;
+          return `Boosting your attendance from ${attendance}% toward ${Math.min(100, attendance + 15)}% could raise your predicted score to ~${boosted.toFixed(1)}%.`;
+        }
+        if (hours < 10) {
+          const nextHrs = Math.min(12, Math.round((hours + 1.5) * 2) / 2);
+          const boosted = predictMarks(nextHrs, attendance, prevMarks).predicted;
+          return `Increasing focused study from ${hours} to ${nextHrs} hrs/day (within the 12-hr daily cap) could lift your score to ~${boosted.toFixed(1)}%.`;
+        }
+        return 'Your study hours are already high—prioritize mock tests, past papers, and error review to turn effort into even higher exam marks.';
+      }
+
+      // ---------- Target Goal Planner ----------
+      function updateGoalPlanner() {
+        const goal = parseFloat(document.getElementById('goalTargetSlider').value) || 85;
+        document.getElementById('goalTargetLabel').textContent = `Goal: ${goal}%`;
+        paintSliderTrack('goalTargetSlider', '#6366f1');
+
+        const a = Math.max(0, Math.min(100, parseFloat(document.getElementById('attendanceInput').value) || 0));
+        const p = Math.max(0, Math.min(100, parseFloat(document.getElementById('prevMarksInput').value) || 0));
+        const out = document.getElementById('goalPlanText');
+
+        if (a === 0 && p === 0) {
+          out.textContent = `Adjust your attendance and previous marks above to see the exact daily study hours needed to reach ${goal}%.`;
+          return;
+        }
+
+        let foundHours = null;
+        for (let h = 0; h <= 12; h += 0.5) {
+          if (predictMarks(h, a, p).predicted >= goal) {
+            foundHours = h;
+            break;
+          }
+        }
+
+        if (foundHours !== null) {
+          out.textContent = `At ${a}% attendance and ${p} previous marks, studying ~${foundHours} hrs/day (within the 12h cap) is projected to reach your ${goal}% goal!`;
+        } else {
+          const maxAtCurrent = predictMarks(12, a, p).predicted;
+          const boostedAttend = Math.min(100, Math.max(a, 95));
+          const maxWithAttend = predictMarks(12, boostedAttend, p).predicted;
+          out.textContent = `Max with current attendance (${a}%) at 12 hrs/day is ~${maxAtCurrent.toFixed(1)}%. Raising attendance to ${boostedAttend}% lifts your ceiling to ~${maxWithAttend.toFixed(1)}%.`;
+        }
+      }
+
+      // ---------- Toast Notification ----------
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const colors = {
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white',
+          info: 'bg-slate-900 text-white dark:bg-indigo-600'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3000);
+      }
+
+      // ---------- Theme Management ----------
+      function applyTheme(theme) {
+        state.theme = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.classList.toggle('dark', state.theme === 'dark');
+        storageSet('smp_theme_v1', state.theme);
+        paintAllSliders();
+        if (state.lastResult) {
+          renderAnalyticsCharts(state.lastResult);
+        }
+        if (state.activeTab === 'history') {
+          renderHistoryView();
+        }
+      }
+
+      // ---------- Sound Toggle ----------
+      function updateSoundUI() {
+        document.getElementById('soundIconOn').classList.toggle('hidden', !state.soundEnabled);
+        document.getElementById('soundIconOff').classList.toggle('hidden', state.soundEnabled);
+      }
+
+      // ---------- Tab Navigation ----------
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+        });
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          if (active) {
+            btn.className = 'nav-tab px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
+          } else {
+            btn.className = 'nav-tab px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+          }
+        });
+        if (tabName === 'history') {
+          renderHistoryView();
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      // ---------- Full-Screen Firecracker Engine ----------
+      function stopFirecrackers() {
+        if (state.fwFrameId) {
+          cancelAnimationFrame(state.fwFrameId);
+          state.fwFrameId = null;
+        }
+        state.fwRockets = [];
+        state.fwSparks = [];
+        const canvas = document.getElementById('firecrackerOverlay');
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      function launchFirecrackers(tierKey) {
+        stopFirecrackers();
+        playCelebrationAudio(tierKey);
+
+        const canvas = document.getElementById('firecrackerOverlay');
+        if (!canvas) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const palettes = {
+          outstanding: ['#f59e0b', '#fde047', '#f43f5e', '#6366f1', '#14b8a6', '#ffffff'],
+          excellent: ['#10b981', '#34d399', '#fbbf24', '#38bdf8', '#818cf8'],
+          good: ['#0ea5e9', '#38bdf8', '#14b8a6', '#fbbf24', '#a855f7']
+        };
+        const colors = palettes[tierKey] || palettes.good;
+        const rocketCount = tierKey === 'outstanding' ? 7 : tierKey === 'excellent' ? 5 : 3;
+
+        if (typeof window.confetti === 'function') {
+          const burstTimes = tierKey === 'outstanding' ? [0, 320, 680] : tierKey === 'excellent' ? [0, 420] : [0];
+          burstTimes.forEach((delay, idx) => {
+            setTimeout(() => {
+              window.confetti({
+                particleCount: tierKey === 'outstanding' ? 70 : 48,
+                spread: 85,
+                startVelocity: 42,
+                origin: { x: idx === 1 ? 0.25 : idx === 2 ? 0.75 : 0.5, y: 0.55 },
+                colors
+              });
+            }, delay);
+          });
+        }
+
+        const now = performance.now();
+        state.fwEndTime = now + (tierKey === 'outstanding' ? 4200 : 3400);
+        for (let i = 0; i < rocketCount; i++) {
+          state.fwRockets.push({
+            launchAt: now + i * 320,
+            exploded: false,
+            x: W * (0.16 + Math.random() * 0.68),
+            y: H + 10,
+            targetY: H * (0.16 + Math.random() * 0.32),
+            vy: -(9 + Math.random() * 4),
+            vx: (Math.random() - 0.5) * 1.8,
+            color: colors[i % colors.length],
+            trail: []
+          });
+        }
+
+        function explode(x, y, baseColor) {
+          const sparkCount = tierKey === 'outstanding' ? 44 : 32;
+          for (let s = 0; s < sparkCount; s++) {
+            const angle = (Math.PI * 2 * s) / sparkCount + (Math.random() - 0.5) * 0.25;
+            const speed = 2.0 + Math.random() * 5.2;
+            state.fwSparks.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              color: s % 3 === 0 ? baseColor : colors[s % colors.length],
+              life: 1,
+              decay: 0.014 + Math.random() * 0.012,
+              radius: 2 + Math.random() * 2.4
+            });
+          }
+        }
+
+        function step(ts) {
+          ctx.clearRect(0, 0, W, H);
+          for (const r of state.fwRockets) {
+            if (r.exploded || ts < r.launchAt) continue;
+            r.trail.push({ x: r.x, y: r.y });
+            if (r.trail.length > 8) r.trail.shift();
+            r.x += r.vx;
+            r.y += r.vy;
+            r.vy *= 0.985;
+
+            for (let t = 0; t < r.trail.length; t++) {
+              const pt = r.trail[t];
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, 1.5 + (t / r.trail.length) * 2, 0, Math.PI * 2);
+              ctx.fillStyle = r.color;
+              ctx.globalAlpha = (t / r.trail.length) * 0.7;
+              ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+
+            if (r.y <= r.targetY || r.vy > -1.5) {
+              r.exploded = true;
+              explode(r.x, r.y, r.color);
+            }
+          }
+
+          for (let i = state.fwSparks.length - 1; i >= 0; i--) {
+            const sp = state.fwSparks[i];
+            sp.x += sp.vx;
+            sp.y += sp.vy;
+            sp.vy += 0.085;
+            sp.vx *= 0.985;
+            sp.life -= sp.decay;
+            if (sp.life <= 0) {
+              state.fwSparks.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, sp.life);
+            ctx.fillStyle = sp.color;
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, sp.radius * sp.life + 0.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          const anyPending = state.fwRockets.some(r => !r.exploded);
+          if (ts < state.fwEndTime || anyPending || state.fwSparks.length > 0) {
+            state.fwFrameId = requestAnimationFrame(step);
+          } else {
+            ctx.clearRect(0, 0, W, H);
+            state.fwFrameId = null;
+          }
+        }
+
+        state.fwFrameId = requestAnimationFrame(step);
+      }
+
+      // ---------- Per-Tier Card Canvas Animations ----------
+      function stopTierAnimation() {
+        if (state.animFrameId) {
+          cancelAnimationFrame(state.animFrameId);
+          state.animFrameId = null;
+        }
+        const canvas = document.getElementById('tierAnimationCanvas');
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      function playTierAnimation(tierKey) {
+        stopTierAnimation();
+        if (tierKey === 'outstanding' || tierKey === 'excellent' || tierKey === 'good') {
+          launchFirecrackers(tierKey);
+        } else {
+          stopFirecrackers();
+        }
+
+        const canvas = document.getElementById('tierAnimationCanvas');
+        const card = document.getElementById('resultCard');
+        if (!canvas || !card) return;
+
+        const rect = card.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(260, Math.floor(rect.height * dpr));
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const W = rect.width;
+        const H = rect.height;
+        state.animStartTime = performance.now();
+        state.animParticles = [];
+
+        const count = tierKey === 'outstanding' ? 42 : tierKey === 'excellent' ? 36 : tierKey === 'good' ? 30 : tierKey === 'average' ? 28 : 26;
+        for (let i = 0; i < count; i++) {
+          if (tierKey === 'outstanding') {
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+            const speed = 1.4 + Math.random() * 3.0;
+            state.animParticles.push({
+              x: W * (0.25 + Math.random() * 0.5),
+              y: H * (0.2 + Math.random() * 0.35),
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 0.8,
+              r: 2.5 + Math.random() * 3.5,
+              color: ['#f59e0b', '#fbbf24', '#6366f1', '#14b8a6'][i % 4],
+              alpha: 1,
+              type: 'star'
+            });
+          } else if (tierKey === 'excellent') {
+            state.animParticles.push({
+              x: Math.random() * W,
+              y: -10 - Math.random() * H * 0.4,
+              vx: (Math.random() - 0.5) * 1.0,
+              vy: 1.2 + Math.random() * 1.8,
+              r: 3 + Math.random() * 3.5,
+              color: ['#10b981', '#34d399', '#6366f1', '#06b6d4'][i % 4],
+              alpha: 0.9,
+              twinkle: Math.random() * Math.PI * 2,
+              type: 'sparkle'
+            });
+          } else if (tierKey === 'good') {
+            state.animParticles.push({
+              x: Math.random() * W,
+              y: H + Math.random() * 60,
+              vx: (Math.random() - 0.5) * 0.8,
+              vy: -(1.2 + Math.random() * 1.6),
+              r: 4 + Math.random() * 6,
+              color: ['#0ea5e9', '#38bdf8', '#6366f1', '#14b8a6'][i % 4],
+              alpha: 0.55,
+              type: 'orb'
+            });
+          } else if (tierKey === 'average') {
+            state.animParticles.push({
+              x: Math.random() * W,
+              y: H + Math.random() * 40,
+              vx: (Math.random() - 0.5) * 0.4,
+              vy: -(0.9 + Math.random() * 1.2),
+              r: 5 + Math.random() * 5,
+              color: ['#f97316', '#fb923c', '#f59e0b', '#fbbf24'][i % 4],
+              alpha: 0.7,
+              type: 'arrow'
+            });
+          } else {
+            state.animParticles.push({
+              x: Math.random() * W,
+              y: H + Math.random() * 50,
+              vx: Math.sin(i) * 0.4,
+              vy: -(0.7 + Math.random() * 1.0),
+              r: 5 + Math.random() * 6,
+              color: ['#f43f5e', '#fb7185', '#a855f7', '#f59e0b'][i % 4],
+              alpha: 0.65,
+              phase: Math.random() * Math.PI * 2,
+              type: 'lantern'
+            });
+          }
+        }
+
+        const duration = 3600;
+        function drawStar(c, x, y, r) {
+          c.beginPath();
+          for (let s = 0; s < 5; s++) {
+            const a1 = (s * 4 * Math.PI) / 5 - Math.PI / 2;
+            const px = x + Math.cos(a1) * r;
+            const py = y + Math.sin(a1) * r;
+            if (s === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.closePath();
+          c.fill();
+        }
+
+        function frame(now) {
+          const elapsed = now - state.animStartTime;
+          const progress = Math.min(1, elapsed / duration);
+          const fadeOut = progress > 0.7 ? 1 - (progress - 0.7) / 0.3 : 1;
+
+          ctx.clearRect(0, 0, W, H);
+          if (tierKey === 'average') {
+            const grad = ctx.createRadialGradient(W * 0.5, H, 10, W * 0.5, H, H * 0.85);
+            grad.addColorStop(0, `rgba(251, 146, 60, ${0.18 * fadeOut})`);
+            grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+          }
+
+          for (const p of state.animParticles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.type === 'star') p.vy += 0.045;
+            if (p.type === 'lantern') {
+              p.phase += 0.04;
+              p.x += Math.sin(p.phase) * 0.45;
+            }
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha * fadeOut);
+            ctx.fillStyle = p.color;
+            ctx.strokeStyle = p.color;
+
+            if (p.type === 'star') {
+              drawStar(ctx, p.x, p.y, p.r);
+            } else if (p.type === 'sparkle') {
+              const scale = 0.7 + 0.3 * Math.sin(elapsed * 0.01 + p.twinkle);
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y - p.r * 1.4 * scale);
+              ctx.lineTo(p.x + p.r * 0.5 * scale, p.y);
+              ctx.lineTo(p.x, p.y + p.r * 1.4 * scale);
+              ctx.lineTo(p.x - p.r * 0.5 * scale, p.y);
+              ctx.closePath();
+              ctx.fill();
+            } else if (p.type === 'orb') {
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (p.type === 'arrow') {
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(p.x - p.r * 0.6, p.y + p.r * 0.4);
+              ctx.lineTo(p.x, p.y - p.r * 0.4);
+              ctx.lineTo(p.x + p.r * 0.6, p.y + p.r * 0.4);
+              ctx.stroke();
+            } else if (p.type === 'lantern') {
+              const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r * 1.8);
+              g.addColorStop(0, p.color);
+              g.addColorStop(1, 'rgba(244, 63, 94, 0)');
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r * 1.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          if (progress < 1) {
+            state.animFrameId = requestAnimationFrame(frame);
+          } else {
+            ctx.clearRect(0, 0, W, H);
+            state.animFrameId = null;
+          }
+        }
+
+        state.animFrameId = requestAnimationFrame(frame);
+      }
+
+      // ---------- Animate Score Count-Up ----------
+      function animateScoreNumber(targetScore) {
+        const el = document.getElementById('predictedScoreDisplay');
+        const start = parseFloat(el.textContent) || 0;
+        const startTime = performance.now();
+        const duration = 650;
+        function tick(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          const current = start + (targetScore - start) * eased;
+          el.textContent = current.toFixed(1);
+          if (t < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // ---------- Render Quote for Current Tier ----------
+      function renderTierQuote(tier, advance = false) {
+        const quotes = tier.quotes;
+        if (advance) {
+          state.quoteIndexByTier[tier.key] = (state.quoteIndexByTier[tier.key] + 1) % quotes.length;
+        }
+        const idx = state.quoteIndexByTier[tier.key] % quotes.length;
+        const q = quotes[idx];
+        document.getElementById('quoteText').textContent = `"${q.text}"`;
+        document.getElementById('quoteAuthor').textContent = `— ${q.author}`;
+        return q;
+      }
+
+      // ---------- Render Study Hours Impact Chart ----------
+      function renderAnalyticsCharts(result) {
+        const isDark = state.theme === 'dark';
+        const textColor = isDark ? '#cbd5e1' : '#475569';
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.25)';
+
+        const hoursLabels = [];
+        const curveScores = [];
+        const pointRadii = [];
+        const pointColors = [];
+        const roundedCurrent = Math.round(result.inputs.hours);
+
+        for (let h = 0; h <= 12; h++) {
+          hoursLabels.push(`${h}h`);
+          const sim = predictMarks(h, result.inputs.attendance, result.inputs.prevMarks);
+          curveScores.push(sim.predicted);
+          const isCurrent = h === roundedCurrent;
+          pointRadii.push(isCurrent ? 6 : 3);
+          pointColors.push(isCurrent ? (state.hasPredicted ? result.tier.strokeColor : '#6366f1') : '#6366f1');
+        }
+
+        const iCtx = document.getElementById('impactCurveChart').getContext('2d');
+        if (impactCurveChart) impactCurveChart.destroy();
+        impactCurveChart = new Chart(iCtx, {
+          type: 'line',
+          data: {
+            labels: hoursLabels,
+            datasets: [{
+              label: 'Predicted Marks (%)',
+              data: curveScores,
+              borderColor: (ACCENT_THEMES[state.accent] || ACCENT_THEMES.indigo).c1,
+              backgroundColor: `rgba(${(ACCENT_THEMES[state.accent] || ACCENT_THEMES.indigo).rgb1}, ${isDark ? 0.2 : 0.12})`, 
+              fill: true,
+              tension: 0.35,
+              pointRadius: pointRadii,
+              pointBackgroundColor: pointColors,
+              pointBorderColor: isDark ? '#0f172a' : '#ffffff',
+              pointBorderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: ctx => ` Predicted: ${ctx.parsed.y}%` } }
+            },
+            scales: {
+              y: { min: 0, max: 100, ticks: { color: textColor, font: { size: 11 }, callback: v => v + '%' }, grid: { color: gridColor } },
+              x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      // ---------- Render Ready (Neutral 0) State ----------
+      function renderReadyState() {
+        state.hasPredicted = false;
+        stopTierAnimation();
+        stopFirecrackers();
+        document.getElementById('congratsBanner').classList.add('hidden');
+
+        const circumference = 2 * Math.PI * 66;
+        const ring = document.getElementById('scoreGaugeRing');
+        ring.style.stroke = '#6366f1';
+        ring.style.strokeDashoffset = circumference.toFixed(2);
+        document.getElementById('predictedScoreDisplay').textContent = '0.0';
+        document.getElementById('tierEmoji').textContent = '✨';
+
+        const gradeBadge = document.getElementById('predictedGradeBadge');
+        gradeBadge.textContent = 'Ready';
+        gradeBadge.className = 'mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300';
+
+        const banner = document.getElementById('tierBanner');
+        banner.className = 'rounded-xl p-3.5 border transition-all bg-indigo-50/80 border-indigo-200 dark:bg-indigo-950/35 dark:border-indigo-500/35';
+
+        const titleEl = document.getElementById('tierCategoryTitle');
+        titleEl.textContent = 'Ready to Predict';
+        titleEl.className = 'text-base font-extrabold text-indigo-800 dark:text-indigo-300';
+
+        document.getElementById('tierAnimTag').textContent = 'Awaiting Input';
+        document.getElementById('tierSummaryText').textContent = 'Adjust your daily study hours, attendance, and previous marks on the left, then click Predict Examination Marks.';
+        document.getElementById('metricStudyPct').textContent = '0%';
+        document.getElementById('metricAttendPct').textContent = '0%';
+        const deltaEl = document.getElementById('metricDelta');
+        deltaEl.textContent = '+0.0';
+        deltaEl.className = 'text-sm font-bold text-violet-600 dark:text-violet-400 mt-0.5';
+
+        document.getElementById('studyAdviceText').textContent = 'Enter your study hours (0–12 hrs/day), attendance %, and previous marks to receive personalized academic tips.';
+        document.getElementById('quoteText').textContent = '"Every great achievement begins with the decision to try. Set your numbers and see your potential!"';
+        document.getElementById('quoteAuthor').textContent = '— GenAI Hackers Encouragement';
+
+        const zeroInputs = { studentId: document.getElementById('studentIdInput').value.trim(), hours: 0, attendance: 0, prevMarks: 0 };
+        const zeroResult = predictMarks(0, 0, 0);
+        zeroResult.inputs = zeroInputs;
+        state.lastResult = zeroResult;
+        renderAnalyticsCharts(zeroResult);
+        updateGoalPlanner();
+      }
+
+      // ---------- Render Prediction Result UI ----------
+      function renderPredictionResult(result, options = { animate: true, advanceQuote: true }) {
+        state.hasPredicted = true;
+        state.lastResult = result;
+        const { predicted, tier, studyRatioPct, delta, inputs } = result;
+
+        const congratsBanner = document.getElementById('congratsBanner');
+        if (tier.isGoodMarks) {
+          congratsBanner.classList.remove('hidden');
+          document.getElementById('congratsIcon').textContent = tier.key === 'outstanding' ? '🎆' : tier.key === 'excellent' ? '🎇' : '🎉';
+          document.getElementById('congratsHeadline').textContent = tier.congratsHeadline;
+          document.getElementById('congratsSubtext').textContent = tier.congratsSubtext;
+          congratsBanner.classList.remove('animate-congrats-bounce');
+          void congratsBanner.offsetWidth;
+          congratsBanner.classList.add('animate-congrats-bounce');
+        } else {
+          congratsBanner.classList.add('hidden');
+        }
+
+        const circumference = 2 * Math.PI * 66;
+        const offset = circumference * (1 - predicted / 100);
+        const ring = document.getElementById('scoreGaugeRing');
+        ring.style.stroke = tier.strokeColor;
+        ring.style.strokeDashoffset = offset.toFixed(2);
+
+        if (options.animate) {
+          animateScoreNumber(predicted);
+        } else {
+          document.getElementById('predictedScoreDisplay').textContent = predicted.toFixed(1);
+        }
+
+        document.getElementById('tierEmoji').textContent = tier.emoji;
+
+        const gradeBadge = document.getElementById('predictedGradeBadge');
+        gradeBadge.textContent = tier.grade;
+        gradeBadge.className = `mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${tier.badgeClass}`;
+
+        const banner = document.getElementById('tierBanner');
+        banner.className = `rounded-xl p-3.5 border transition-all ${tier.bannerClass}`;
+        banner.classList.remove('animate-tier-pop');
+        void banner.offsetWidth;
+        banner.classList.add('animate-tier-pop');
+
+        const titleEl = document.getElementById('tierCategoryTitle');
+        titleEl.textContent = tier.label;
+        titleEl.className = `text-base font-extrabold ${tier.titleClass}`;
+
+        document.getElementById('tierAnimTag').textContent = tier.animName;
+        document.getElementById('tierSummaryText').textContent = tier.summary;
+
+        document.getElementById('metricStudyPct').textContent = `${studyRatioPct}%`;
+        document.getElementById('metricAttendPct').textContent = `${inputs.attendance}%`;
+        const deltaEl = document.getElementById('metricDelta');
+        deltaEl.textContent = (delta >= 0 ? '+' : '') + delta.toFixed(1);
+        deltaEl.className = `text-sm font-bold mt-0.5 ${delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+
+        document.getElementById('studyAdviceText').textContent = buildStudyAdvice(inputs.hours, inputs.attendance, inputs.prevMarks, predicted);
+
+        const quote = renderTierQuote(tier, options.advanceQuote);
+        renderAnalyticsCharts(result);
+        updateGoalPlanner();
+
+        if (options.animate) {
+          playTierAnimation(tier.key);
+        }
+        return quote;
+      }
+
+      // ---------- Validation (Module 2) ----------
+      function clearFieldError(inputId, errorId) {
+        document.getElementById(errorId).classList.add('hidden');
+        document.getElementById(inputId).classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/40');
+      }
+      function setFieldError(inputId, errorId, msg) {
+        const err = document.getElementById(errorId);
+        err.textContent = msg;
+        err.classList.remove('hidden');
+        document.getElementById(inputId).classList.add('border-rose-500', 'ring-2', 'ring-rose-500/40');
+      }
+
+      function validateInputs() {
+        let valid = true;
+        clearFieldError('studentIdInput', 'studentIdError');
+        clearFieldError('studyHoursInput', 'studyHoursError');
+        clearFieldError('attendanceInput', 'attendanceError');
+        clearFieldError('prevMarksInput', 'prevMarksError');
+
+        const studentId = document.getElementById('studentIdInput').value.trim();
+        const hoursVal = document.getElementById('studyHoursInput').value;
+        const attendVal = document.getElementById('attendanceInput').value;
+        const prevVal = document.getElementById('prevMarksInput').value;
+
+        const hours = parseFloat(hoursVal);
+        const attendance = parseFloat(attendVal);
+        const prevMarks = parseFloat(prevVal);
+
+        if (!studentId) {
+          setFieldError('studentIdInput', 'studentIdError', 'Please enter your Student ID before predicting.');
+          valid = false;
+        }
+        if (hoursVal === '' || Number.isNaN(hours) || hours < 0 || hours > 12) {
+          setFieldError('studyHoursInput', 'studyHoursError', 'Daily study hours must be between 0 and 12 hours (12-hour daily limit).');
+          valid = false;
+        }
+        if (attendVal === '' || Number.isNaN(attendance) || attendance < 0 || attendance > 100) {
+          setFieldError('attendanceInput', 'attendanceError', 'Attendance percentage must be between 0% and 100%.');
+          valid = false;
+        }
+        if (prevVal === '' || Number.isNaN(prevMarks) || prevMarks < 0 || prevMarks > 100) {
+          setFieldError('prevMarksInput', 'prevMarksError', 'Previous exam marks must be between 0 and 100.');
+          valid = false;
+        }
+
+        return valid ? { studentId, hours, attendance, prevMarks } : null;
+      }
+
+      function updateStudyPaceBadge(hours) {
+        const badge = document.getElementById('studyPaceBadge');
+        const h = parseFloat(hours);
+        if (Number.isNaN(h) || h < 0 || h > 12) {
+          badge.textContent = 'Exceeds 12h Limit!';
+          badge.className = 'font-semibold text-rose-600 dark:text-rose-400';
+        } else if (h === 0) {
+          badge.textContent = 'Set your study hours';
+          badge.className = 'font-semibold text-slate-500 dark:text-slate-400';
+        } else if (h <= 2.5) {
+          badge.textContent = 'Light Pace';
+          badge.className = 'font-semibold text-amber-600 dark:text-amber-400';
+        } else if (h <= 5.5) {
+          badge.textContent = 'Balanced Pace';
+          badge.className = 'font-semibold text-sky-600 dark:text-sky-400';
+        } else if (h <= 9) {
+          badge.textContent = 'Strong Focus Pace';
+          badge.className = 'font-semibold text-indigo-600 dark:text-indigo-400';
+        } else {
+          badge.textContent = 'Intensive (Max 12h)';
+          badge.className = 'font-semibold text-teal-600 dark:text-teal-400';
+        }
+      }
+
+      function updateHistoryBadges() {
+        const count = loadHistory().length;
+        document.getElementById('navHistoryCount').textContent = String(count);
+        document.getElementById('navHistoryCountMobile').textContent = String(count);
+      }
+
+      // ---------- Dynamic Previous History Flowchart Analysis ----------
+      function renderHistoryFlowchart(history) {
+        const badge = document.getElementById('flowchartStatusBadge');
+        const n1T = document.getElementById('flowNode1Title');
+        const n1D = document.getElementById('flowNode1Detail');
+        const n2AT = document.getElementById('flowNode2ATitle');
+        const n2AD = document.getElementById('flowNode2ADetail');
+        const n2BT = document.getElementById('flowNode2BTitle');
+        const n2BD = document.getElementById('flowNode2BDetail');
+        const n3T = document.getElementById('flowNode3Title');
+        const goodCard = document.getElementById('branchGoodCard');
+        const growthCard = document.getElementById('branchGrowthCard');
+        const n4T = document.getElementById('flowNode4Title');
+        const n4D = document.getElementById('flowNode4Detail');
+
+        if (!history || history.length === 0) {
+          badge.textContent = 'Awaiting Predictions';
+          n1T.textContent = 'No saved predictions yet';
+          n1D.textContent = 'Run predictions in the Predictor tab to start building your personal history analysis.';
+          n2AT.textContent = 'Pending Baseline';
+          n2AD.textContent = 'Compares your earliest and latest predicted marks to measure progress.';
+          n2BT.textContent = 'Awaiting Study & Attendance Data';
+          n2BD.textContent = 'Identifies whether study hours, attendance, or past exam scores have the highest growth potential.';
+          n3T.textContent = 'Good Marks Rate (≥ 60%): —';
+          goodCard.textContent = '🎉 Good+ Path (Firecrackers): 0 runs';
+          growthCard.textContent = '🌱 Growth Zone Path: 0 runs';
+          goodCard.className = 'rounded-xl p-2.5 border border-emerald-200 dark:border-emerald-700/60 bg-white/70 dark:bg-slate-900/50 text-xs font-bold text-emerald-700 dark:text-emerald-300';
+          growthCard.className = 'rounded-xl p-2.5 border border-orange-200 dark:border-orange-700/60 bg-white/70 dark:bg-slate-900/50 text-xs font-bold text-orange-700 dark:text-orange-300';
+          n4T.textContent = 'Start Your First Prediction';
+          n4D.textContent = 'Once you run 1 or more predictions, this flowchart will give you a tailored step-by-step study recommendation based on your historical pattern.';
+          return;
+        }
+
+        const n = history.length;
+        const avgScore = history.reduce((s, r) => s + r.predicted, 0) / n;
+        const avgHours = history.reduce((s, r) => s + r.hours, 0) / n;
+        const avgAttend = history.reduce((s, r) => s + r.attendance, 0) / n;
+        const avgPrev = history.reduce((s, r) => s + r.prevMarks, 0) / n;
+        const bestScore = Math.max(...history.map(r => r.predicted));
+        const lowScore = Math.min(...history.map(r => r.predicted));
+
+        const latest = history[0];
+        const earliest = history[n - 1];
+        const trendDelta = Math.round((latest.predicted - earliest.predicted) * 10) / 10;
+
+        const goodRuns = history.filter(r => r.predicted >= 60).length;
+        const growthRuns = n - goodRuns;
+        const goodRate = Math.round((goodRuns / n) * 100);
+
+        badge.textContent = `Analyzed ${n} ${n === 1 ? 'Record' : 'Records'}`;
+
+        n1T.textContent = `${n} Saved ${n === 1 ? 'Prediction' : 'Predictions'} · Avg Score ${avgScore.toFixed(1)}%`;
+        n1D.textContent = `Avg Study: ${avgHours.toFixed(1)} hrs/day (12h cap) · Avg Attendance: ${avgAttend.toFixed(0)}% · Avg Prev Marks: ${avgPrev.toFixed(0)}/100`;
+
+        if (n === 1) {
+          n2AT.textContent = `Baseline Recorded: ${latest.predicted.toFixed(1)}%`;
+          n2AD.textContent = 'Run a second prediction with updated habits to track upward or downward momentum.';
+        } else if (trendDelta > 1) {
+          n2AT.textContent = `📈 Upward Momentum (+${trendDelta.toFixed(1)}%)`;
+          n2AD.textContent = `Moved from ${earliest.predicted.toFixed(1)}% → ${latest.predicted.toFixed(1)}% (Range: ${lowScore.toFixed(1)}% – ${bestScore.toFixed(1)}%).`;
+        } else if (trendDelta < -1) {
+          n2AT.textContent = `📉 Dip Detected (${trendDelta.toFixed(1)}%)`;
+          n2AD.textContent = `Moved from ${earliest.predicted.toFixed(1)}% → ${latest.predicted.toFixed(1)}%. Reviewing study consistency can bounce it right back!`;
+        } else {
+          n2AT.textContent = `⚖️ Steady Performance (${trendDelta >= 0 ? '+' : ''}${trendDelta.toFixed(1)}%)`;
+          n2AD.textContent = `Consistent around ${avgScore.toFixed(1)}% (Peak: ${bestScore.toFixed(1)}%). Ready to break into the next grade tier!`;
+        }
+
+        if (avgAttend < 75) {
+          n2BT.textContent = 'Priority Lever: Attendance Consistency';
+          n2BD.textContent = `Average attendance (${avgAttend.toFixed(0)}%) is below the 75% benchmark—improving attendance gives the fastest score lift.`;
+        } else if (avgHours < 7) {
+          n2BT.textContent = 'Priority Lever: Daily Study Hours';
+          n2BD.textContent = `Average study (${avgHours.toFixed(1)} hrs/day) has healthy headroom under the 12-hour limit to boost exam readiness.`;
+        } else {
+          n2BT.textContent = 'Strong Study & Attendance Foundation';
+          n2BD.textContent = `Great discipline (${avgHours.toFixed(1)} hrs/day & ${avgAttend.toFixed(0)}% attendance). Focus on mock exams to convert effort into distinction.`;
+        }
+
+        n3T.textContent = `Good Marks Rate (≥ 60%): ${goodRate}% (${goodRuns} of ${n} runs)`;
+        goodCard.textContent = `🎉 Good+ Path (Firecrackers): ${goodRuns} ${goodRuns === 1 ? 'run' : 'runs'}`;
+        growthCard.textContent = `🌱 Growth Zone Path: ${growthRuns} ${growthRuns === 1 ? 'run' : 'runs'}`;
+
+        if (goodRate >= 50) {
+          goodCard.className = 'rounded-xl p-2.5 border-2 border-emerald-500 bg-emerald-100/90 dark:bg-emerald-900/50 text-xs font-extrabold text-emerald-800 dark:text-emerald-200 shadow-sm';
+          growthCard.className = 'rounded-xl p-2.5 border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/40 text-xs font-semibold text-slate-500 dark:text-slate-400';
+        } else {
+          goodCard.className = 'rounded-xl p-2.5 border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/40 text-xs font-semibold text-slate-500 dark:text-slate-400';
+          growthCard.className = 'rounded-xl p-2.5 border-2 border-orange-500 bg-orange-100/90 dark:bg-orange-900/50 text-xs font-extrabold text-orange-800 dark:text-orange-200 shadow-sm';
+        }
+
+        const targetHours = Math.min(12, Math.round((avgHours + 1.5) * 2) / 2);
+        const targetAttend = Math.min(100, Math.round(avgAttend + 10));
+        const projected = predictMarks(targetHours, targetAttend, avgPrev).predicted;
+
+        if (avgScore >= 85) {
+          n4T.textContent = 'Maintain Distinction & Master Past Papers';
+          n4D.textContent = `Your historical average (${avgScore.toFixed(1)}%) is already stellar! Keep your balanced routine (≤ 12 hrs/day) and practice timed mock exams to lock in 90%+.`;
+        } else {
+          n4T.textContent = `Target ${targetHours} hrs/day & ${targetAttend}% Attendance → ~${projected.toFixed(1)}%`;
+          n4D.textContent = `Based on your ${n}-run history, raising daily study toward ${targetHours} hrs/day and attendance to ${targetAttend}% is projected to lift your average from ${avgScore.toFixed(1)}% to ~${projected.toFixed(1)}%.`;
+        }
+      }
+
+      // ---------- History View Rendering ----------
+      function renderHistoryView() {
+        const history = loadHistory();
+        updateHistoryBadges();
+        renderHistoryFlowchart(history);
+
+        document.getElementById('historyTableSub').textContent = `${history.length} ${history.length === 1 ? 'entry' : 'entries'}`;
+        document.getElementById('histStatCount').textContent = String(history.length);
+
+        if (history.length > 0) {
+          const avg = history.reduce((s, r) => s + r.predicted, 0) / history.length;
+          const best = Math.max(...history.map(r => r.predicted));
+          const avgH = history.reduce((s, r) => s + r.hours, 0) / history.length;
+          document.getElementById('histStatAvg').textContent = avg.toFixed(1) + '%';
+          document.getElementById('histStatBest').textContent = best.toFixed(1) + '%';
+          document.getElementById('histStatHours').textContent = avgH.toFixed(1) + 'h';
+        } else {
+          document.getElementById('histStatAvg').textContent = '—';
+          document.getElementById('histStatBest').textContent = '—';
+          document.getElementById('histStatHours').textContent = '—';
+        }
+
+        const emptyState = document.getElementById('historyEmptyState');
+        const tableWrap = document.getElementById('historyTableWrap');
+        const tbody = document.getElementById('historyTableBody');
+
+        if (history.length === 0) {
+          emptyState.classList.remove('hidden');
+          tableWrap.classList.add('hidden');
+        } else {
+          emptyState.classList.add('hidden');
+          tableWrap.classList.remove('hidden');
+          tbody.innerHTML = '';
+          history.forEach(item => {
+            const tier = TIERS[item.tierKey] || TIERS.good;
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors';
+            tr.innerHTML = `
+              <td class="py-3 px-4 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">${item.dateStr}</td>
+              <td class="py-3 px-4 text-xs font-semibold text-slate-700 dark:text-slate-200">${item.studentId || 'STU-2026-001'}</td>
+              <td class="py-3 px-4 font-semibold">${item.hours} hrs</td>
+              <td class="py-3 px-4">${item.attendance}%</td>
+              <td class="py-3 px-4">${item.prevMarks}</td>
+              <td class="py-3 px-4 font-extrabold text-indigo-600 dark:text-indigo-400">${item.predicted.toFixed(1)}%</td>
+              <td class="py-3 px-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${tier.badgeClass}">
+                  ${tier.emoji} ${tier.grade}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <button type="button" data-load-id="${item.id}" class="load-hist-btn p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors" title="Load into Predictor">
+                  <i data-lucide="corner-up-left" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-delete-id="${item.id}" class="delete-hist-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors" title="Delete entry">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+
+        const tCtx = document.getElementById('historyTrendChart').getContext('2d');
+        if (historyTrendChart) historyTrendChart.destroy();
+        const isDark = state.theme === 'dark';
+        const textColor = isDark ? '#cbd5e1' : '#475569';
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.25)';
+
+        const chrono = [...history].reverse();
+        historyTrendChart = new Chart(tCtx, {
+          type: 'line',
+          data: {
+            labels: chrono.length ? chrono.map((_, i) => `Run #${i + 1}`) : ['No Data'],
+            datasets: [{
+              label: 'Predicted Marks (%)',
+              data: chrono.length ? chrono.map(r => r.predicted) : [0],
+              borderColor: '#14b8a6',
+              backgroundColor: isDark ? 'rgba(20, 184, 166, 0.2)' : 'rgba(20, 184, 166, 0.14)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 5,
+              pointBackgroundColor: '#14b8a6'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { min: 0, max: 100, ticks: { color: textColor, font: { size: 11 }, callback: v => v + '%' }, grid: { color: gridColor } },
+              x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } }
+            }
+          }
+        });
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      // ---------- Copy Summary Helper (Sandbox-Safe) ----------
+      function copyPredictionSummary() {
+        if (!state.hasPredicted || !state.lastResult) {
+          showToast('Run a prediction first to copy your summary.', 'info');
+          return;
+        }
+        const r = state.lastResult;
+        const quote = document.getElementById('quoteText').textContent;
+        const text = `Student Marks Predictor (PS22 · GenAI Hackers)\nStudent ID: ${r.inputs.studentId}\nDaily Study Hours: ${r.inputs.hours} hrs/day (Max 12h)\nAttendance: ${r.inputs.attendance}%\nPrevious Marks: ${r.inputs.prevMarks}/100\nPredicted Marks: ${r.predicted.toFixed(1)}% (${r.tier.grade} — ${r.tier.label})\nQuote: ${quote}`;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('Prediction summary copied to clipboard!', 'success');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Prediction summary copied to clipboard!', 'success');
+        } catch (e) {
+          showToast('Could not copy automatically.', 'error');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // ---------- Downloadable PDF Report Card Generator ----------
+      function renderGaugeToDataUrl(predicted, tier) {
+        const size = 340;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = 122;
+
+        // Background track
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 24;
+        ctx.stroke();
+
+        // Active score arc
+        const startAngle = -Math.PI / 2;
+        const endAngle = startAngle + (Math.max(0, Math.min(100, predicted)) / 100) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.strokeStyle = tier.strokeColor || '#4f46e5';
+        ctx.lineWidth = 24;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Score text
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 58px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(predicted.toFixed(1) + '%', cx, cy - 8);
+
+        // Grade pill label
+        ctx.fillStyle = tier.strokeColor || '#4f46e5';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText(tier.grade, cx, cy + 44);
+
+        return c.toDataURL('image/png');
+      }
+
+      function renderImpactChartLightDataUrl(result) {
+        const c = document.createElement('canvas');
+        c.width = 900;
+        c.height = 380;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        const padL = 64, padR = 28, padT = 28, padB = 48;
+        const plotW = c.width - padL - padR;
+        const plotH = c.height - padT - padB;
+
+        // Gridlines & Y labels
+        ctx.font = '14px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let v = 0; v <= 100; v += 20) {
+          const y = padT + plotH - (v / 100) * plotH;
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+          ctx.fillStyle = '#64748b';
+          ctx.fillText(v + '%', padL - 10, y);
+        }
+
+        // Compute curve points (0..12 hrs)
+        const pts = [];
+        for (let h = 0; h <= 12; h++) {
+          const sim = predictMarks(h, result.inputs.attendance, result.inputs.prevMarks).predicted;
+          const x = padL + (h / 12) * plotW;
+          const y = padT + plotH - (sim / 100) * plotH;
+          pts.push({ h, sim, x, y });
+        }
+
+        // Area fill
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, padT + plotH);
+        pts.forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(pts[pts.length - 1].x, padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(99, 102, 241, 0.14)';
+        ctx.fill();
+
+        // Curve line
+        ctx.beginPath();
+        pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        // Points & X labels
+        const roundedCur = Math.round(result.inputs.hours);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        pts.forEach(p => {
+          const isCur = p.h === roundedCur;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, isCur ? 8 : 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = isCur ? result.tier.strokeColor : '#4f46e5';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = isCur ? '#0f172a' : '#64748b';
+          ctx.font = isCur ? 'bold 14px sans-serif' : '13px sans-serif';
+          ctx.fillText(p.h + 'h', p.x, padT + plotH + 12);
+        });
+
+        return c.toDataURL('image/png');
+      }
+
+      function downloadPdfReport() {
+        if (!state.hasPredicted || !state.lastResult) {
+          showToast('Run a prediction first to download your PDF Report Card.', 'info');
+          return;
+        }
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('PDF generator is still loading — please try again in a moment.', 'error');
+          return;
+        }
+
+        try {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          const r = state.lastResult;
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
+          const margin = 15;
+          const contentW = pageW - margin * 2;
+
+          // Header Banner (Matches Active Accent Theme)
+          const activeAcc = ACCENT_THEMES[state.accent] || ACCENT_THEMES.indigo;
+          doc.setFillColor(activeAcc.pdfRgb1[0], activeAcc.pdfRgb1[1], activeAcc.pdfRgb1[2]);
+          doc.rect(0, 0, pageW, 34, 'F');
+          doc.setFillColor(activeAcc.pdfRgb2[0], activeAcc.pdfRgb2[1], activeAcc.pdfRgb2[2]);
+          doc.rect(0, 32, pageW, 2.5, 'F');
+
+          doc.setTextColor(255, 255, 255);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(18);
+          doc.text('STUDENT MARKS PREDICTOR — REPORT CARD', margin, 15);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9.5);
+          const dateStr = new Date().toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+          doc.text('Problem ID: PS22  |  Team: GenAI Hackers  |  PIXELHACK 2026', margin, 23);
+          doc.text(`Student ID: ${r.inputs.studentId}   |   Generated: ${dateStr}`, margin, 29);
+
+          // Top Summary Box: Gauge (left) + Metrics & Category (right)
+          let y = 42;
+          doc.setDrawColor(226, 232, 240);
+          doc.setFillColor(248, 250, 252);
+          doc.roundedRect(margin, y, contentW, 60, 4, 4, 'FD');
+
+          const gaugeImg = renderGaugeToDataUrl(r.predicted, r.tier);
+          doc.addImage(gaugeImg, 'PNG', margin + 5, y + 4, 52, 52);
+
+          const rx = margin + 64;
+          doc.setTextColor(15, 23, 42);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(14);
+          doc.text(r.tier.label, rx, y + 13);
+
+          if (r.tier.isGoodMarks) {
+            doc.setFillColor(254, 243, 199);
+            doc.setDrawColor(245, 158, 11);
+            doc.roundedRect(rx, y + 17, contentW - 69, 9, 2, 2, 'FD');
+            doc.setTextColor(146, 64, 14);
+            doc.setFontSize(9.5);
+            doc.text('CONGRATULATIONS! Strong academic performance achieved!', rx + 3, y + 23);
+          }
+
+          const gridY = r.tier.isGoodMarks ? y + 31 : y + 22;
+          const metrics = [
+            ['Daily Study Hours', `${r.inputs.hours} hrs/day (12h cap)`],
+            ['Attendance', `${r.inputs.attendance}%`],
+            ['Previous Marks', `${r.inputs.prevMarks} / 100`],
+            ['Predicted Delta', `${r.delta >= 0 ? '+' : ''}${r.delta.toFixed(1)} pts`]
+          ];
+          metrics.forEach((m, idx) => {
+            const col = idx % 2;
+            const row = Math.floor(idx / 2);
+            const mx = rx + col * 58;
+            const my = gridY + row * 13;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text(m[0], mx, my);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.setTextColor(15, 23, 42);
+            doc.text(m[1], mx, my + 5);
+          });
+
+          // Impact Chart Section
+          y += 68;
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12);
+          doc.setTextColor(15, 23, 42);
+          doc.text('Study Hours Impact Curve (0 to 12 hrs/day)', margin, y);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(100, 116, 139);
+          doc.text('Projected examination marks across daily study hours at your current attendance and previous marks.', margin, y + 5);
+
+          y += 8;
+          doc.setDrawColor(226, 232, 240);
+          doc.roundedRect(margin, y, contentW, 76, 3, 3, 'S');
+          const chartImg = renderImpactChartLightDataUrl(r);
+          doc.addImage(chartImg, 'PNG', margin + 2, y + 2, contentW - 4, 72);
+
+          // Personalized Action Plan Box
+          y += 84;
+          doc.setFillColor(238, 242, 255);
+          doc.setDrawColor(199, 210, 254);
+          doc.roundedRect(margin, y, contentW, 44, 4, 4, 'FD');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11);
+          doc.setTextColor(55, 48, 163);
+          doc.text('PERSONALIZED ACTION PLAN', margin + 5, y + 8);
+
+          const adviceText = document.getElementById('studyAdviceText').textContent.trim();
+          const goalText = document.getElementById('goalPlanText').textContent.trim();
+          const goalLabel = document.getElementById('goalTargetLabel').textContent.trim();
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9.5);
+          doc.setTextColor(30, 41, 59);
+          const adviceLines = doc.splitTextToSize('• Immediate Step: ' + adviceText, contentW - 10);
+          doc.text(adviceLines, margin + 5, y + 16);
+
+          const goalY = y + 16 + adviceLines.length * 5 + 3;
+          const goalLines = doc.splitTextToSize(`• Target Planner (${goalLabel}): ` + goalText, contentW - 10);
+          doc.text(goalLines, margin + 5, goalY);
+
+          // Encouraging Quote Box
+          y += 50;
+          doc.setFillColor(240, 253, 250);
+          doc.setDrawColor(153, 246, 228);
+          doc.roundedRect(margin, y, contentW, 24, 4, 4, 'FD');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.setTextColor(15, 118, 110);
+          doc.text('ENCOURAGEMENT FOR YOUR SCORE', margin + 5, y + 7);
+
+          const quoteText = document.getElementById('quoteText').textContent.trim();
+          const quoteAuthor = document.getElementById('quoteAuthor').textContent.trim();
+          doc.setFont('helvetica', 'italic');
+          doc.setFontSize(9.5);
+          doc.setTextColor(15, 23, 42);
+          const qLines = doc.splitTextToSize(`${quoteText}  ${quoteAuthor}`, contentW - 10);
+          doc.text(qLines, margin + 5, y + 14);
+
+          // Footer
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(148, 163, 184);
+          doc.text('Student Marks Predictor  ·  Team GenAI Hackers (PS22)  ·  PIXELHACK 2026', pageW / 2, pageH - 8, { align: 'center' });
+
+          const safeId = (r.inputs.studentId || 'Student').replace(/[^a-zA-Z0-9_-]/g, '_');
+          doc.save(`${safeId}_Marks_Report_Card.pdf`);
+          showToast('PDF Report Card downloaded!', 'success');
+        } catch (err) {
+          showToast('Could not generate PDF report. Please try again.', 'error');
+        }
+      }
+
+      // ---------- Event Listeners ----------
+      function bindEvents() {
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+          applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        });
+
+        // Accent Color Switcher Popover
+        const accentBtn = document.getElementById('accentMenuBtn');
+        const accentPop = document.getElementById('accentMenuPopover');
+        accentBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          accentPop.classList.toggle('hidden');
+        });
+        document.querySelectorAll('.accent-opt-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            applyAccentTheme(btn.dataset.accent, true);
+            accentPop.classList.add('hidden');
+          });
+        });
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('#accentPickerWrap')) {
+            accentPop.classList.add('hidden');
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') accentPop.classList.add('hidden');
+        });
+
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          storageSet('smp_sound_v1', state.soundEnabled ? 'on' : 'off');
+          updateSoundUI();
+          showToast(state.soundEnabled ? 'Celebration sound enabled.' : 'Celebration sound muted.', 'info');
+        });
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('openFlowchartBtn').addEventListener('click', () => switchTab('history'));
+        document.getElementById('goToPredictorBtn').addEventListener('click', () => switchTab('predictor'));
+        document.getElementById('downloadPdfBtn').addEventListener('click', downloadPdfReport);
+        document.getElementById('copySummaryBtn').addEventListener('click', copyPredictionSummary);
+        const goalSlider = document.getElementById('goalTargetSlider');
+        goalSlider.addEventListener('input', () => {
+          updateGoalPlanner();
+          showSliderTooltip('goalTargetSlider', 'goalTargetTooltip');
+        });
+        goalSlider.addEventListener('pointerdown', () => showSliderTooltip('goalTargetSlider', 'goalTargetTooltip'));
+        goalSlider.addEventListener('focus', () => showSliderTooltip('goalTargetSlider', 'goalTargetTooltip'));
+        goalSlider.addEventListener('pointerup', () => hideSliderTooltip('goalTargetTooltip'));
+        goalSlider.addEventListener('blur', () => hideSliderTooltip('goalTargetTooltip'));
+
+        const tooltipSliderMap = [
+          ['studyHoursSlider', 'studyHoursTooltip'],
+          ['attendanceSlider', 'attendanceTooltip'],
+          ['prevMarksSlider', 'prevMarksTooltip']
+        ];
+        tooltipSliderMap.forEach(([sId, tId]) => {
+          const s = document.getElementById(sId);
+          s.addEventListener('pointerdown', () => showSliderTooltip(sId, tId));
+          s.addEventListener('input', () => showSliderTooltip(sId, tId));
+          s.addEventListener('focus', () => showSliderTooltip(sId, tId));
+          s.addEventListener('pointerup', () => hideSliderTooltip(tId));
+          s.addEventListener('blur', () => hideSliderTooltip(tId));
+        });
+
+        const syncPairs = [
+          ['studyHoursSlider', 'studyHoursInput', true, 'c1'],
+          ['attendanceSlider', 'attendanceInput', false, 'c2'],
+          ['prevMarksSlider', 'prevMarksInput', false, 'c3']
+        ];
+        syncPairs.forEach(([sliderId, inputId, isHours, colorKey]) => {
+          const slider = document.getElementById(sliderId);
+          const input = document.getElementById(inputId);
+          slider.addEventListener('input', () => {
+            input.value = slider.value;
+            paintSliderTrack(sliderId, (ACCENT_THEMES[state.accent] || ACCENT_THEMES.indigo)[colorKey]);
+            if (isHours) {
+              updateStudyPaceBadge(slider.value);
+              clearFieldError('studyHoursInput', 'studyHoursError');
+            }
+            updateGoalPlanner();
+          });
+          input.addEventListener('input', () => {
+            const v = parseFloat(input.value);
+            if (!Number.isNaN(v)) {
+              slider.value = Math.max(parseFloat(slider.min), Math.min(parseFloat(slider.max), v));
+              paintSliderTrack(sliderId, (ACCENT_THEMES[state.accent] || ACCENT_THEMES.indigo)[colorKey]);
+            }
+            if (isHours) {
+              updateStudyPaceBadge(input.value);
+              if (v > 12 || v < 0) {
+                setFieldError('studyHoursInput', 'studyHoursError', 'Daily study hours must be between 0 and 12 hours (12-hour daily limit).');
+              } else {
+                clearFieldError('studyHoursInput', 'studyHoursError');
+              }
+            }
+            updateGoalPlanner();
+          });
+        });
+
+        document.getElementById('studentIdInput').addEventListener('input', () => {
+          if (document.getElementById('studentIdInput').value.trim()) {
+            clearFieldError('studentIdInput', 'studentIdError');
+          }
+        });
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = PRESETS[btn.dataset.preset];
+            if (!p) return;
+            document.getElementById('studyHoursInput').value = p.hours;
+            document.getElementById('studyHoursSlider').value = p.hours;
+            document.getElementById('attendanceInput').value = p.attendance;
+            document.getElementById('attendanceSlider').value = p.attendance;
+            document.getElementById('prevMarksInput').value = p.prevMarks;
+            document.getElementById('prevMarksSlider').value = p.prevMarks;
+            paintAllSliders();
+            updateStudyPaceBadge(p.hours);
+            updateGoalPlanner();
+            if (!document.getElementById('studentIdInput').value.trim()) {
+              setFieldError('studentIdInput', 'studentIdError', 'Please enter your Student ID to run this prediction.');
+              document.getElementById('studentIdInput').focus();
+              showToast('Preset loaded — enter your Student ID and click Predict!', 'info');
+              return;
+            }
+            document.getElementById('predictionForm').requestSubmit();
+          });
+        });
+
+        document.getElementById('resetFormBtn').addEventListener('click', () => {
+          document.getElementById('studyHoursInput').value = 0;
+          document.getElementById('studyHoursSlider').value = 0;
+          document.getElementById('attendanceInput').value = 0;
+          document.getElementById('attendanceSlider').value = 0;
+          document.getElementById('prevMarksInput').value = 0;
+          document.getElementById('prevMarksSlider').value = 0;
+          document.getElementById('studentIdInput').value = '';
+          clearFieldError('studentIdInput', 'studentIdError');
+          clearFieldError('studyHoursInput', 'studyHoursError');
+          clearFieldError('attendanceInput', 'attendanceError');
+          clearFieldError('prevMarksInput', 'prevMarksError');
+          paintAllSliders();
+          updateStudyPaceBadge(0);
+          renderReadyState();
+          showToast('Inputs reset to 0.', 'info');
+        });
+
+        document.getElementById('predictionForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const data = validateInputs();
+          if (!data) {
+            showToast('Please fix the highlighted input values.', 'error');
+            return;
+          }
+
+          if (state.predictTimeoutId) {
+            clearTimeout(state.predictTimeoutId);
+            state.predictTimeoutId = null;
+          }
+
+          const overlay = document.getElementById('computingOverlay');
+          const submitBtn = document.getElementById('predictSubmitBtn');
+          if (overlay) overlay.classList.remove('hidden');
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-80', 'cursor-wait');
+          }
+
+          state.predictTimeoutId = setTimeout(() => {
+            state.predictTimeoutId = null;
+            if (overlay) overlay.classList.add('hidden');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.classList.remove('opacity-80', 'cursor-wait');
+            }
+
+            const result = predictMarks(data.hours, data.attendance, data.prevMarks);
+            result.inputs = data;
+            const quote = renderPredictionResult(result, { animate: true, advanceQuote: true });
+
+            const hist = loadHistory();
+            const now = new Date();
+            const entry = {
+              id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              studentId: data.studentId,
+              dateStr: now.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+              hours: data.hours,
+              attendance: data.attendance,
+              prevMarks: data.prevMarks,
+              predicted: result.predicted,
+              tierKey: result.tier.key,
+              quote: quote.text
+            };
+            hist.unshift(entry);
+            saveHistory(hist.slice(0, 100));
+            updateHistoryBadges();
+
+            if (result.tier.isGoodMarks) {
+              showToast(`🎉 Congratulations! Predicted ${result.predicted.toFixed(1)}% · Saved to History Flowchart!`, 'success');
+            } else {
+              showToast(`Predicted ${result.predicted.toFixed(1)}% · Saved to your History Flowchart!`, 'info');
+            }
+          }, 350);
+        });
+
+        document.getElementById('replayAnimBtn').addEventListener('click', () => {
+          if (state.hasPredicted && state.lastResult) {
+            playTierAnimation(state.lastResult.tier.key);
+          } else {
+            showToast('Run a prediction first to play its tier animation.', 'info');
+          }
+        });
+
+        document.getElementById('nextQuoteBtn').addEventListener('click', () => {
+          if (state.hasPredicted && state.lastResult) {
+            renderTierQuote(state.lastResult.tier, true);
+          } else {
+            renderTierQuote(TIERS.excellent, true);
+          }
+        });
+
+        document.getElementById('historyTableBody').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('.delete-hist-btn');
+          if (delBtn) {
+            const delId = delBtn.dataset.deleteId;
+            const hist = loadHistory().filter(item => item.id !== delId);
+            saveHistory(hist);
+            renderHistoryView();
+            showToast('Prediction entry removed & flowchart updated.', 'info');
+            return;
+          }
+          const loadBtn = e.target.closest('.load-hist-btn');
+          if (loadBtn) {
+            const item = loadHistory().find(r => r.id === loadBtn.dataset.loadId);
+            if (!item) return;
+            document.getElementById('studentIdInput').value = item.studentId || 'STU-2026-001';
+            document.getElementById('studyHoursInput').value = item.hours;
+            document.getElementById('studyHoursSlider').value = item.hours;
+            document.getElementById('attendanceInput').value = item.attendance;
+            document.getElementById('attendanceSlider').value = item.attendance;
+            document.getElementById('prevMarksInput').value = item.prevMarks;
+            document.getElementById('prevMarksSlider').value = item.prevMarks;
+            paintAllSliders();
+            updateStudyPaceBadge(item.hours);
+            switchTab('predictor');
+            const res = predictMarks(item.hours, item.attendance, item.prevMarks);
+            res.inputs = { studentId: item.studentId || 'STU-2026-001', hours: item.hours, attendance: item.attendance, prevMarks: item.prevMarks };
+            renderPredictionResult(res, { animate: true, advanceQuote: false });
+            showToast('Loaded saved record into Predictor.', 'info');
+          }
+        });
+
+        document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+          const modal = document.getElementById('confirmClearModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+        document.getElementById('cancelClearBtn').addEventListener('click', () => {
+          const modal = document.getElementById('confirmClearModal');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+        document.getElementById('confirmClearBtn').addEventListener('click', () => {
+          saveHistory([]);
+          renderHistoryView();
+          showToast('Your history and flowchart have been cleared.', 'info');
+          const modal = document.getElementById('confirmClearModal');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+          const hist = loadHistory();
+          if (!hist.length) {
+            showToast('No history records to export yet.', 'info');
+            return;
+          }
+          const rows = [
+            ['Student ID', 'Date', 'Study Hours (max 12)', 'Attendance (%)', 'Previous Marks', 'Predicted Marks (%)', 'Category'],
+            ...hist.map(r => [
+              r.studentId || 'STU-2026-001',
+              `"${r.dateStr}"`,
+              r.hours,
+              r.attendance,
+              r.prevMarks,
+              r.predicted.toFixed(1),
+              `"${(TIERS[r.tierKey] || TIERS.good).label}"`
+            ])
+          ];
+          const csv = rows.map(r => r.join(',')).join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'student_marks_history.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Exported your history as CSV.', 'success');
+        });
+      }
+
+      // ---------- Init ----------
+      function init() {
+        const savedTheme = storageGet('smp_theme_v1');
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          applyTheme('dark');
+        } else {
+          applyTheme('light');
+        }
+
+        state.soundEnabled = storageGet('smp_sound_v1') !== 'off';
+        const savedAccent = storageGet('smp_accent_v1') || 'indigo';
+        applyAccentTheme(savedAccent, false);
+        updateSoundUI();
+
+        bindEvents();
+        updateHistoryBadges();
+        switchTab('predictor');
+        updateStudyPaceBadge(0);
+        paintAllSliders();
+        renderReadyState();
+
+        if (window.lucide) window.lucide.createIcons();
+
+        // Opening welcome splash dismissal
+        const splash = document.getElementById('welcomeSplash');
+        const skipBtn = document.getElementById('skipSplashBtn');
+        let splashClosed = false;
+        function closeWelcomeSplash() {
+          if (splashClosed || !splash) return;
+          splashClosed = true;
+          splash.classList.add('opacity-0', 'scale-105', 'pointer-events-none');
+          setTimeout(() => {
+            splash.style.display = 'none';
+          }, 700);
+        }
+        if (skipBtn) {
+          skipBtn.addEventListener('click', closeWelcomeSplash);
+        }
+        setTimeout(closeWelcomeSplash, 2400);
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
